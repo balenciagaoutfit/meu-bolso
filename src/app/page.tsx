@@ -304,7 +304,16 @@ export default function Home() {
      ============================================================================ */
 
   if (view === "landing") {
-    return <LandingPageView />;
+    return (
+      <LandingPageView
+        currentQuestion={currentQuestion}
+        quizAnswers={quizAnswers}
+        quizCompleted={quizCompleted}
+        handleQuizAnswer={handleQuizAnswer}
+        handleSkipQuiz={handleSkipQuiz}
+        onLogin={() => setView("login")}
+      />
+    );
   }
 
   if (view === "checkout") {
@@ -345,7 +354,21 @@ export default function Home() {
    LANDING PAGE - EXATAMENTE COMO NA IMAGEM
    ============================================================================ */
 
-function LandingPageView() {
+function LandingPageView({
+  currentQuestion,
+  quizAnswers,
+  quizCompleted,
+  handleQuizAnswer,
+  handleSkipQuiz,
+  onLogin,
+}: {
+  currentQuestion: number;
+  quizAnswers: Record<number, string>;
+  quizCompleted: boolean;
+  handleQuizAnswer: (answerId: string) => void;
+  handleSkipQuiz: () => void;
+  onLogin: () => void;
+}) {
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans">
       {/* Navbar */}
@@ -357,13 +380,14 @@ function LandingPageView() {
           <span className="text-xl font-bold tracking-tight text-[#047857]">meubolso.</span>
         </div>
         <div className="flex items-center gap-3">
-          <a
-            href="/"
+          <button
+            onClick={onLogin}
             className="text-sm text-[#047857] font-medium hover:underline"
           >
             Entrar
-          </a>
+          </button>
           <button
+            onClick={handleSkipQuiz}
             className="px-5 py-2.5 bg-[#047857] text-white text-sm font-medium rounded-md hover:bg-[#065f46] transition-colors"
           >
             Criar conta
@@ -371,9 +395,9 @@ function LandingPageView() {
         </div>
       </nav>
 
-      {/* Hero Section (visível sem scroll) */}
-      <section className="relative px-8 py-20 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+      {/* Hero Section (topo da página - visível sem scroll) */}
+      <section className="relative px-8 py-20 max-w-7xl mx-auto min-h-[calc(100vh-88px)] flex items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center w-full">
           {/* Lado esquerdo - texto */}
           <div className="space-y-6">
             <span className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
@@ -389,11 +413,13 @@ function LandingPageView() {
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
               <button
+                onClick={handleSkipQuiz}
                 className="flex items-center justify-center gap-2 px-6 py-3 bg-[#047857] text-white text-sm font-medium rounded-md hover:bg-[#065f46] transition-colors"
               >
                 Começar agora <ArrowRight size={18} />
               </button>
               <button
+                onClick={onLogin}
                 className="px-6 py-3 bg-white text-slate-700 text-sm font-medium rounded-md border border-slate-200 hover:bg-slate-50 transition-colors"
               >
                 Ir para meu painel
@@ -402,8 +428,14 @@ function LandingPageView() {
           </div>
 
           {/* Lado direito - QUIZ (substitui o quadrado com porquinho) */}
-          <div className="bg-[#f0fdfa] rounded-3xl p-8 lg:p-12 border border-[#ccfbf1]/50 shadow-sm">
-            <QuizCard />
+          <div className="bg-[#d1f2e4] rounded-3xl p-6 lg:p-10 shadow-sm min-h-[520px] flex items-center justify-center">
+            <QuizInline
+              currentQuestion={currentQuestion}
+              quizAnswers={quizAnswers}
+              quizCompleted={quizCompleted}
+              handleQuizAnswer={handleQuizAnswer}
+              handleSkipQuiz={handleSkipQuiz}
+            />
           </div>
         </div>
       </section>
@@ -450,6 +482,7 @@ function LandingPageView() {
             </p>
           </div>
           <button
+            onClick={handleSkipQuiz}
             className="px-6 py-3 bg-[#ccfbf1] text-[#047857] text-sm font-medium rounded-md hover:bg-[#a7f3d0] transition-colors"
           >
             Criar minha conta
@@ -467,18 +500,7 @@ function LandingPageView() {
 }
 
 /* ============================================================================
-   QUIZ CARD (lado direito da landing)
-   ============================================================================ */
-
-function QuizCard() {
-  // Este componente recebe o estado via contexto ou props - aqui simplificado
-  // Como é um subcomponente, vamos usar o estado pai. Mas para simplificar este arquivo,
-  // vamos renderizar o quiz inline no LandingPageView. Este placeholder não será usado.
-  return null;
-}
-
-/* ============================================================================
-   QUIZ INLINE (substitui o quadrado da direita)
+   QUIZ (substitui o quadrado da direita)
    ============================================================================ */
 
 function QuizInline({
@@ -486,11 +508,13 @@ function QuizInline({
   quizAnswers,
   quizCompleted,
   handleQuizAnswer,
+  handleSkipQuiz,
 }: {
   currentQuestion: number;
   quizAnswers: Record<number, string>;
   quizCompleted: boolean;
   handleQuizAnswer: (answerId: string) => void;
+  handleSkipQuiz?: () => void;
 }) {
   if (quizCompleted) {
     return (
@@ -510,7 +534,11 @@ function QuizInline({
   const answered = quizAnswers[currentQuestion];
 
   return (
-    <div className="bg-white rounded-2xl p-6 lg:p-8 border border-slate-200 shadow-sm">
+    <div className="bg-white rounded-2xl p-6 lg:p-8 border border-slate-200 shadow-sm w-full max-w-md">
+      <div className="mb-6 text-center">
+        <h3 className="text-xl font-bold text-slate-900">Descubra seu perfil</h3>
+        <p className="text-xs text-slate-500 mt-1">Responda 3 perguntas rápidas</p>
+      </div>
       <div className="mb-6">
         <div className="flex justify-between text-xs text-[#64748b] mb-2 font-medium">
           <span>Pergunta {currentQuestion + 1} de {QUIZ_TOTAL_QUESTIONS}</span>
@@ -548,17 +576,26 @@ function QuizInline({
         })}
       </div>
 
-      {answered && currentQuestion < QUIZ_TOTAL_QUESTIONS - 1 && (
-        <div className="mt-6 pt-6 border-t border-slate-200 flex items-center justify-between">
-          <span className="text-xs text-[#64748b]">Resposta selecionada</span>
+      <div className="mt-6 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+        {answered && currentQuestion < QUIZ_TOTAL_QUESTIONS - 1 ? (
           <button
             onClick={() => handleQuizAnswer(answered)}
             className="text-xs text-[#047857] font-medium hover:underline flex items-center gap-1"
           >
             Próxima pergunta <ChevronRight size={14} />
           </button>
-        </div>
-      )}
+        ) : (
+          <span className="text-xs text-slate-400">Pule e vá direto ao pagamento</span>
+        )}
+        {handleSkipQuiz && (
+          <button
+            onClick={handleSkipQuiz}
+            className="px-4 py-2 bg-[#047857] text-white text-xs font-medium rounded-md hover:bg-[#065f46] transition-colors"
+          >
+            Começar Agora
+          </button>
+        )}
+      </div>
     </div>
   );
 }
