@@ -233,8 +233,7 @@ Adicione cada variável abaixo (clique em **Add New**, preencha, salve):
 | `CAKTO_CLIENT_SECRET` | Secret | Client Secret da CAKTO |
 | `CAKTO_API_URL` | Config | `https://api.cakto.com.br` |
 | `NEXT_PUBLIC_CAKTO_CLIENT_ID` | Config | O mesmo Client ID da CAKTO (usado pelo SDK no navegador) |
-| `CAKTO_OFFER_ID` | Secret | ID da oferta do produto de R$ 47,90 |
-| `NEXT_PUBLIC_CAKTO_OFFER_ID` | Config | O mesmo ID da oferta (para o botão de carteiras) |
+| `CAKTO_OFFER_ID` | Secret | ID da oferta do produto de R$ 47,90 (obrigatório para Pix e cartão) |
 | `CAKTO_WEBHOOK_SECRET` | Secret | Secret gerado no webhook da CAKTO |
 | `CAKTO_DEFAULT_EMAIL` | Config | `cliente@meubolso.local` |
 | `PAYMENT_AMOUNT_CENTS` | Config | `4790` |

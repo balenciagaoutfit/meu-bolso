@@ -110,7 +110,7 @@ export default function Home() {
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [dashboardData, setDashboardData] = useState<any>(null);
-  const [paymentMethod, setPaymentMethod] = useState<"pix" | "card" | "wallet">("pix");
+  const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
   const [pixData, setPixData] = useState<{
     orderId: string;
     qrCode: string;
@@ -314,18 +314,6 @@ export default function Home() {
     }
   };
 
-  /** Carteiras digitais: redireciona para o checkout hospedado da CAKTO. */
-  const handleWalletPayment = () => {
-    const offerId = process.env.NEXT_PUBLIC_CAKTO_OFFER_ID;
-    if (!offerId) {
-      setPaymentError("Checkout de carteiras não configurado.");
-      return;
-    }
-    const callback = crypto.randomUUID();
-    sessionStorage.setItem("meu_bolso_callback", callback);
-    window.location.href = `https://pay.cakto.com.br/${offerId}?callback=${callback}`;
-  };
-
   const handleCopyPassword = () => {
     if (!generatedPassword) return;
     navigator.clipboard.writeText(generatedPassword);
@@ -433,7 +421,6 @@ export default function Home() {
         sdkReady={sdkReady}
         onPixPayment={handlePixPayment}
         onCardPayment={handleCardPayment}
-        onWalletPayment={handleWalletPayment}
       />
     );
   }
@@ -755,13 +742,12 @@ function CheckoutView({
   sdkReady,
   onPixPayment,
   onCardPayment,
-  onWalletPayment,
 }: {
   value: number;
   isProcessing: boolean;
   error: string | null;
-  paymentMethod: "pix" | "card" | "wallet";
-  onSelectMethod: (m: "pix" | "card" | "wallet") => void;
+  paymentMethod: "pix" | "card";
+  onSelectMethod: (m: "pix" | "card") => void;
   customerInfo: { name: string; email: string; docNumber: string; phone: string };
   onCustomerChange: (c: { name: string; email: string; docNumber: string; phone: string }) => void;
   pixData: { orderId: string; qrCode: string; expirationDate: string | null } | null;
@@ -770,7 +756,6 @@ function CheckoutView({
   sdkReady: boolean;
   onPixPayment: () => void;
   onCardPayment: (cardToken: string, antifraudReference: string) => void;
-  onWalletPayment: () => void;
 }) {
   const [card, setCard] = useState({
     holderName: "",
@@ -835,7 +820,6 @@ function CheckoutView({
   const methods = [
     { id: "pix" as const, label: "Pix", icon: "⚡" },
     { id: "card" as const, label: "Cartão de crédito", icon: "💳" },
-    { id: "wallet" as const, label: "Carteiras digitais", icon: "📱" },
   ];
 
   return (
@@ -1059,31 +1043,6 @@ function CheckoutView({
                     Pagar {formatCurrency(value)}
                   </>
                 )}
-              </button>
-            </div>
-          )}
-
-          {/* CARTEIRAS DIGITAIS */}
-          {paymentMethod === "wallet" && (
-            <div>
-              <h3 className="text-lg font-bold text-slate-900 mb-2 flex items-center gap-2">
-                📱 Carteiras digitais
-              </h3>
-              <p className="text-sm text-slate-600 mb-6">
-                Você será direcionado para o checkout seguro da CAKTO, onde pode
-                escolher Apple Pay, Google Pay, PicPay, PayPal, Mercado Pago e
-                outras carteiras disponíveis na sua conta.
-              </p>
-
-              <div className="rounded-xl bg-[#f0fdfa] border border-[#a7f3d0] p-5 mb-6 text-sm text-[#047857]">
-                Após o pagamento, você volta automaticamente para receber sua senha de acesso.
-              </div>
-
-              <button
-                onClick={onWalletPayment}
-                className="w-full py-4 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white font-bold transition-colors shadow-lg shadow-[#047857]/20"
-              >
-                Ir para o checkout CAKTO
               </button>
             </div>
           )}
