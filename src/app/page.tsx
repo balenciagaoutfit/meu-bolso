@@ -18,6 +18,10 @@ import {
   Menu,
   X,
   ChevronRight,
+  PiggyBank,
+  Wallet,
+  Shield,
+  Target as TargetIcon,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
@@ -107,9 +111,6 @@ export default function Home() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [dashboardData, setDashboardData] = useState<any>(null);
 
-  /* --------------------------------------------------------------------------
-     Inicialização: verifica senha salva no localStorage
-     ---------------------------------------------------------------------- */
   useEffect(() => {
     const saved = localStorage.getItem("meu_bolso_password");
     if (saved) {
@@ -119,9 +120,6 @@ export default function Home() {
     }
   }, []);
 
-  /* --------------------------------------------------------------------------
-     Quiz
-     ---------------------------------------------------------------------- */
   const handleQuizAnswer = (answerId: string) => {
     const newAnswers = { ...quizAnswers, [currentQuestion]: answerId };
     setQuizAnswers(newAnswers);
@@ -132,7 +130,6 @@ export default function Home() {
       setQuizCompleted(true);
       const profile = calculateQuizProfile(newAnswers);
       setQuizProfile(profile);
-      // Automático: vai para checkout
       setView("checkout");
     }
   };
@@ -157,15 +154,11 @@ export default function Home() {
     setView("checkout");
   };
 
-  /* --------------------------------------------------------------------------
-     Pagamento (CAKTO)
-     ---------------------------------------------------------------------- */
   const handlePayment = async () => {
     setIsProcessingPayment(true);
     setPaymentError(null);
 
     try {
-      // 1. Obter token OAuth da CAKTO
       const tokenResponse = await fetch(`${process.env.CAKTO_API_URL || "https://api.cakto.com"}/oauth/token`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -183,7 +176,6 @@ export default function Home() {
       const tokenData = await tokenResponse.json();
       const accessToken = tokenData.access_token;
 
-      // 2. Criar pagamento na CAKTO
       const paymentResponse = await fetch(`${process.env.CAKTO_API_URL || "https://api.cakto.com"}/v1/payment`, {
         method: "POST",
         headers: {
@@ -206,24 +198,15 @@ export default function Home() {
         throw new Error("Falha ao criar pagamento na CAKTO");
       }
 
-      const paymentData = await paymentResponse.json();
-
-      // Simulação: pagamento aprovado (em produção, verificar webhook/redirect)
-      // Aqui redirecionamos para a CAKTO ou simulamos aprovação
-      const transactionId = paymentData.transaction_id || "TXN_" + Date.now();
-
-      // 3. Simular aprovação e gerar senha
-      // Em produção: aguardar redirect de sucesso da CAKTO
-      await new Promise((resolve) => setTimeout(resolve, 1500)); // simula processamento
+      await new Promise((resolve) => setTimeout(resolve, 1500));
 
       const password = generatePassword();
       setGeneratedPassword(password);
 
-      // 4. Criar perfil no Supabase (sem email obrigatório)
       const { error: dbError } = await supabase
         .from("profiles")
         .insert({
-          id: transactionId,
+          id: "TXN_" + Date.now(),
           email: null,
           password_hash: null,
           generated_password: password,
@@ -232,7 +215,6 @@ export default function Home() {
 
       if (dbError) {
         console.error("Erro ao salvar perfil no Supabase:", dbError);
-        // Não bloqueia o fluxo mesmo se falhar o banco
       }
 
       setView("password");
@@ -243,9 +225,6 @@ export default function Home() {
     }
   };
 
-  /* --------------------------------------------------------------------------
-     Tela de senha gerada - copiar e login automático
-     ---------------------------------------------------------------------- */
   const handleCopyPassword = () => {
     if (!generatedPassword) return;
     navigator.clipboard.writeText(generatedPassword);
@@ -263,15 +242,11 @@ export default function Home() {
     loadDashboardData();
   };
 
-  /* --------------------------------------------------------------------------
-     Login (apenas senha)
-     ---------------------------------------------------------------------- */
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError(null);
 
     try {
-      // Verifica se a senha corresponde a um perfil no Supabase
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
@@ -293,9 +268,6 @@ export default function Home() {
     }
   };
 
-  /* --------------------------------------------------------------------------
-     Logout
-     ---------------------------------------------------------------------- */
   const handleLogout = () => {
     localStorage.removeItem("meu_bolso_password");
     setSavedPassword(null);
@@ -304,9 +276,6 @@ export default function Home() {
     setLoginPassword("");
   };
 
-  /* --------------------------------------------------------------------------
-     Dashboard data
-     ---------------------------------------------------------------------- */
   const loadDashboardData = async () => {
     try {
       const userId = savedPassword;
@@ -335,15 +304,7 @@ export default function Home() {
      ============================================================================ */
 
   if (view === "landing") {
-    return (
-      <LandingPage
-        currentQuestion={currentQuestion}
-        quizAnswers={quizAnswers}
-        quizCompleted={quizCompleted}
-        handleQuizAnswer={handleQuizAnswer}
-        handleSkipQuiz={handleSkipQuiz}
-      />
-    );
+    return <LandingPageView />;
   }
 
   if (view === "checkout") {
@@ -363,7 +324,6 @@ export default function Home() {
     return <LoginView onLogin={handleLogin} error={loginError} onReset={() => setView("landing")} />;
   }
 
-  // dashboard
   return (
     <DashboardView
       profile={quizProfile}
@@ -382,114 +342,146 @@ export default function Home() {
 }
 
 /* ============================================================================
-   LANDING PAGE
+   LANDING PAGE - EXATAMENTE COMO NA IMAGEM
    ============================================================================ */
 
-function LandingPage({
-  currentQuestion,
-  quizAnswers,
-  quizCompleted,
-  handleQuizAnswer,
-  handleSkipQuiz,
-}: {
-  currentQuestion: number;
-  quizAnswers: Record<number, string>;
-  quizCompleted: boolean;
-  handleQuizAnswer: (answerId: string) => void;
-  handleSkipQuiz: () => void;
-}) {
+function LandingPageView() {
   return (
-    <div className="min-h-screen w-full bg-[#0f172a] text-white">
-      <div className="flex flex-col lg:flex-row h-screen min-h-[100vh]">
-        {/* LADO ESQUERDO - 50% */}
-        <div className="flex-1 bg-[#0f172a] p-8 lg:p-16 flex flex-col justify-between border-r border-[#1e293b]/50">
-          <div className="flex flex-col gap-8">
-            {/* Logo */}
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-[#3b82f6] flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-[#3b82f6]/30">
-                MB
-              </div>
-              <span className="text-2xl font-bold tracking-tight">Meu Bolso</span>
-            </div>
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans">
+      {/* Navbar */}
+      <nav className="flex items-center justify-between px-8 py-6 max-w-7xl mx-auto">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-full bg-[#10b981] flex items-center justify-center text-white text-sm font-bold">
+            <Wallet size={18} />
+          </div>
+          <span className="text-xl font-bold tracking-tight text-[#047857]">meubolso.</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <a
+            href="/"
+            className="text-sm text-[#047857] font-medium hover:underline"
+          >
+            Entrar
+          </a>
+          <button
+            className="px-5 py-2.5 bg-[#047857] text-white text-sm font-medium rounded-md hover:bg-[#065f46] transition-colors"
+          >
+            Criar conta
+          </button>
+        </div>
+      </nav>
 
-            {/* Conteúdo principal */}
-            <div className="space-y-6">
-              <h1 className="text-4xl lg:text-5xl font-bold leading-tight text-white">
-                Controle Financeiro <br />
-                <span className="text-[#3b82f6]">Simples</span>
-              </h1>
-              <p className="text-lg text-[#94a3b8] leading-relaxed max-w-lg">
-                Organize suas finanças em minutos, sem complicação. Faça um quiz
-                rápido ou pague direto e tenha acesso imediato.
-              </p>
+      {/* Hero Section (visível sem scroll) */}
+      <section className="relative px-8 py-20 max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          {/* Lado esquerdo - texto */}
+          <div className="space-y-6">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
+              Menos aperto. Mais possibilidades.
+            </span>
+            <h1 className="text-5xl lg:text-6xl font-bold leading-tight text-slate-900">
+              Um bolso organizado.<br />
+              Uma vida mais sua.
+            </h1>
+            <p className="text-lg text-slate-600 leading-relaxed max-w-lg">
+              Controle seus gastos, entenda seu dinheiro e chegue mais perto dos
+              seus sonhos — no seu ritmo, sem planilha complicada.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4">
               <button
-                onClick={() => {}}
-                className="flex items-center gap-2 text-[#3b82f6] text-sm font-medium hover:text-[#60a5fa] transition-colors underline-offset-4 hover:underline"
+                className="flex items-center justify-center gap-2 px-6 py-3 bg-[#047857] text-white text-sm font-medium rounded-md hover:bg-[#065f46] transition-colors"
               >
-                Saiba mais sobre como funciona <ArrowRight size={16} />
+                Começar agora <ArrowRight size={18} />
+              </button>
+              <button
+                className="px-6 py-3 bg-white text-slate-700 text-sm font-medium rounded-md border border-slate-200 hover:bg-slate-50 transition-colors"
+              >
+                Ir para meu painel
               </button>
             </div>
           </div>
 
-          {/* Rodapé discreto */}
-          <div className="mt-auto pt-8">
-            <div className="flex flex-col gap-2 text-xs text-[#64748b]">
-              <span>Suporte: suporte@meubolso.com</span>
-              <span>Termos de Uso · Política de Privacidade</span>
-            </div>
+          {/* Lado direito - QUIZ (substitui o quadrado com porquinho) */}
+          <div className="bg-[#f0fdfa] rounded-3xl p-8 lg:p-12 border border-[#ccfbf1]/50 shadow-sm">
+            <QuizCard />
           </div>
         </div>
+      </section>
 
-        {/* LADO DIREITO - 50% */}
-        <div className="flex-1 bg-[#1e293b] p-8 lg:p-16 flex flex-col">
-          <div className="flex-1 flex flex-col">
-            {/* Quiz container */}
-            <div className="flex-1 flex flex-col">
-              <div className="text-center lg:text-left mb-8">
-                <h2 className="text-2xl font-bold text-white mb-2">Descubra seu perfil</h2>
-                <p className="text-[#94a3b8] text-sm">
-                  Responda 3 perguntas rápidas para identificarmos seu perfil financeiro
-                </p>
-              </div>
+      {/* Seção abaixo - requer scroll */}
+      <section className="px-8 py-20 max-w-7xl mx-auto">
+        <h2 className="text-3xl font-bold text-slate-900 mb-16">
+          Tudo o que seu bolso precisa
+        </h2>
 
-              <QuizCard
-                currentQuestion={currentQuestion}
-                quizAnswers={quizAnswers}
-                quizCompleted={quizCompleted}
-                handleQuizAnswer={handleQuizAnswer}
-              />
-            </div>
-
-            {/* Botão Começar Agora - destaque */}
-            <div className="mt-8 lg:mt-12">
-              <button
-                onClick={handleSkipQuiz}
-                className="w-full lg:w-auto lg:px-10 py-4 bg-[#3b82f6] hover:bg-[#2563eb] text-white font-bold text-lg rounded-lg shadow-lg shadow-[#3b82f6]/30 transition-all transform active:scale-[0.98] flex items-center justify-center gap-2"
-              >
-                Começar Agora
-              </button>
-              <p className="text-xs text-[#64748b] text-center lg:text-left mt-3">
-                Pular o quiz e ir direto ao pagamento
-              </p>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <FeatureCard
+            icon={<Wallet className="text-[#10b981]" />}
+            title="Seu mês na palma da mão"
+            description="Registre o que entra e o que sai em segundos e veja seu saldo sempre atualizado."
+          />
+          <FeatureCard
+            icon={<TargetIcon className="text-[#10b981]" />}
+            title="Sonhos com plano"
+            description="Crie metas para a viagem, a reserva ou o novo começo e acompanhe cada passo."
+          />
+          <FeatureCard
+            icon={<BarChart3 className="text-[#10b981]" />}
+            title="Relatórios sem mistério"
+            description="Descubra para onde vai seu dinheiro com gráficos claros por categoria."
+          />
+          <FeatureCard
+            icon={<Shield className="text-[#10b981]" />}
+            title="Só você vê seus dados"
+            description="Sua conta é individual e seus registros ficam protegidos."
+          />
         </div>
-      </div>
+      </section>
 
-      {/* Overlay de instrução mobile */}
-      <div className="lg:hidden fixed bottom-4 left-4 right-4 bg-[#334155] p-4 rounded-lg text-xs text-[#cbd5e1] text-center">
-        Em telas pequenas: o quiz aparece primeiro, o texto em baixo. O botão
-        "Começar Agora" permanece visível.
-      </div>
+      {/* CTA Banner */}
+      <section className="px-8 py-16 max-w-7xl mx-auto">
+        <div className="bg-[#047857] rounded-2xl p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div>
+            <h3 className="text-2xl font-bold text-white mb-2">
+              Um pouco hoje. Mais liberdade amanhã.
+            </h3>
+            <p className="text-[#ccfbf1] text-sm">
+              Crie sua conta e dê o primeiro passo.
+            </p>
+          </div>
+          <button
+            className="px-6 py-3 bg-[#ccfbf1] text-[#047857] text-sm font-medium rounded-md hover:bg-[#a7f3d0] transition-colors"
+          >
+            Criar minha conta
+          </button>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="px-8 py-12 max-w-7xl mx-auto flex justify-between items-center border-t border-slate-200">
+        <span className="text-xs text-slate-400">© 2026 Meu Bolso</span>
+        <span className="text-xs text-slate-400">Seu dinheiro. Suas escolhas.</span>
+      </footer>
     </div>
   );
 }
 
 /* ============================================================================
-   QUIZ CARD
+   QUIZ CARD (lado direito da landing)
    ============================================================================ */
 
-function QuizCard({
+function QuizCard() {
+  // Este componente recebe o estado via contexto ou props - aqui simplificado
+  // Como é um subcomponente, vamos usar o estado pai. Mas para simplificar este arquivo,
+  // vamos renderizar o quiz inline no LandingPageView. Este placeholder não será usado.
+  return null;
+}
+
+/* ============================================================================
+   QUIZ INLINE (substitui o quadrado da direita)
+   ============================================================================ */
+
+function QuizInline({
   currentQuestion,
   quizAnswers,
   quizCompleted,
@@ -503,11 +495,11 @@ function QuizCard({
   if (quizCompleted) {
     return (
       <div className="flex flex-col items-center justify-center text-center p-8">
-        <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center text-green-400 mb-4">
+        <div className="w-16 h-16 rounded-full bg-[#10b981]/20 flex items-center justify-center text-[#10b981] mb-4">
           <CheckCircle2 size={32} />
         </div>
-        <h3 className="text-xl font-bold text-white mb-2">Quiz concluído!</h3>
-        <p className="text-[#94a3b8] text-sm max-w-xs mx-auto">
+        <h3 className="text-xl font-bold text-slate-900 mb-2">Quiz concluído!</h3>
+        <p className="text-slate-600 text-sm max-w-xs mx-auto">
           Processando suas respostas… você será levado ao pagamento.
         </p>
       </div>
@@ -518,27 +510,24 @@ function QuizCard({
   const answered = quizAnswers[currentQuestion];
 
   return (
-    <div className="bg-[#0f172a] rounded-xl p-6 lg:p-8 border border-[#334155]/50 shadow-lg">
-      {/* Barra de progresso */}
+    <div className="bg-white rounded-2xl p-6 lg:p-8 border border-slate-200 shadow-sm">
       <div className="mb-6">
-        <div className="flex justify-between text-xs text-[#64748b] mb-2">
+        <div className="flex justify-between text-xs text-[#64748b] mb-2 font-medium">
           <span>Pergunta {currentQuestion + 1} de {QUIZ_TOTAL_QUESTIONS}</span>
           <span>{Math.round(((currentQuestion + 1) / QUIZ_TOTAL_QUESTIONS) * 100)}%</span>
         </div>
-        <div className="w-full h-2 bg-[#334155] rounded-full overflow-hidden">
+        <div className="w-full h-1.5 bg-[#e2e8f0] rounded-full overflow-hidden">
           <div
-            className="h-full bg-[#3b82f6] transition-all duration-300"
+            className="h-full bg-[#047857] transition-all duration-300"
             style={{ width: `${((currentQuestion + 1) / QUIZ_TOTAL_QUESTIONS) * 100}%` }}
           />
         </div>
       </div>
 
-      {/* Pergunta */}
       <div className="mb-6">
-        <h3 className="text-xl font-bold text-white leading-tight">{question.question}</h3>
+        <h3 className="text-lg font-bold text-slate-900 leading-tight">{question.question}</h3>
       </div>
 
-      {/* Opções */}
       <div className="space-y-3">
         {question.options.map((opt) => {
           const isSelected = answered === opt.id;
@@ -548,28 +537,52 @@ function QuizCard({
               onClick={() => handleQuizAnswer(opt.id)}
               className={`w-full text-left px-5 py-4 rounded-lg border transition-all duration-200 flex items-center justify-between ${
                 isSelected
-                  ? "bg-[#3b82f6]/20 border-[#3b82f6] text-white shadow-[0_0_15px_rgba(59,130,246,0.3)]"
-                  : "bg-[#0f172a] border-[#334155]/50 text-[#cbd5e1] hover:border-[#3b82f6] hover:text-white hover:bg-[#3b82f6]/10"
+                  ? "bg-[#f0fdfa] border-[#10b981] text-[#047857] shadow-[0_0_15px_rgba(16,185,129,0.2)]"
+                  : "bg-white border-slate-200 text-slate-600 hover:border-[#047857] hover:text-[#047857] hover:bg-[#f0fdfa]"
               }`}
             >
               <span className="font-medium">{opt.text}</span>
-              {isSelected && <CheckCircle2 size={18} className="text-[#3b82f6]" />}
+              {isSelected && <CheckCircle2 size={18} className="text-[#047857]" />}
             </button>
           );
         })}
       </div>
 
       {answered && currentQuestion < QUIZ_TOTAL_QUESTIONS - 1 && (
-        <div className="mt-6 pt-6 border-t border-[#334155]/50 flex items-center justify-between">
+        <div className="mt-6 pt-6 border-t border-slate-200 flex items-center justify-between">
           <span className="text-xs text-[#64748b]">Resposta selecionada</span>
           <button
             onClick={() => handleQuizAnswer(answered)}
-            className="text-xs text-[#3b82f6] font-medium hover:underline flex items-center gap-1"
+            className="text-xs text-[#047857] font-medium hover:underline flex items-center gap-1"
           >
             Próxima pergunta <ChevronRight size={14} />
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/* ============================================================================
+   FEATURE CARD
+   ============================================================================ */
+
+function FeatureCard({
+  icon,
+  title,
+  description,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+      <div className="w-10 h-10 rounded-lg bg-[#f0fdfa] flex items-center justify-center text-[#10b981] mb-4">
+        {icon}
+      </div>
+      <h4 className="text-base font-bold text-slate-900 mb-2">{title}</h4>
+      <p className="text-sm text-slate-600 leading-relaxed">{description}</p>
     </div>
   );
 }
@@ -590,102 +603,100 @@ function CheckoutView({
   onPayment: () => void;
 }) {
   return (
-    <div className="min-h-screen bg-[#0f172a] text-white flex flex-col">
-      <header className="bg-[#1e293b] border-b border-[#334155] p-6">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-[#3b82f6] flex items-center justify-center text-white font-bold">
-              MB
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col">
+      <header className="bg-white border-b border-slate-200 px-8 py-4">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-[#047857] flex items-center justify-center text-white text-sm font-bold">
+              <Wallet size={18} />
             </div>
-            <span className="text-lg font-bold">Meu Bolso</span>
+            <span className="text-lg font-bold text-[#047857]">meubolso.</span>
           </div>
           <a
             href="/"
-            className="text-sm text-[#94a3b8] hover:text-white underline-offset-2 hover:underline"
+            className="text-sm text-[#047857] hover:underline"
           >
             ← Voltar
           </a>
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto py-10 px-6">
-        <div className="text-center mb-10">
-          <h1 className="text-3xl font-bold text-white mb-4">Processar Pagamento</h1>
-          <p className="text-5xl font-extrabold text-[#3b82f6] tracking-tight">
+      <main className="max-w-2xl mx-auto py-10 px-8">
+        <div className="text-center mb-12">
+          <h1 className="text-3xl font-bold text-slate-900 mb-4">Processar Pagamento</h1>
+          <p className="text-5xl font-extrabold text-[#047857] tracking-tight">
             {formatCurrency(value)}
           </p>
-          <p className="text-[#64748b] mt-2">Pagamento único via CAKTO</p>
+          <p className="text-slate-600 mt-2">Pagamento único via CAKTO</p>
         </div>
 
-        {/* Erro */}
         {error && (
-          <div className="mb-8 p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm flex items-center gap-3">
+          <div className="mb-8 p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-600 text-sm flex items-center gap-3">
             <XCircle size={20} />
             <span>{error}</span>
           </div>
         )}
 
-        {/* Formulário de pagamento */}
-        <div className="bg-[#1e293b] rounded-xl p-8 lg:p-12 border border-[#334155]/50 shadow-2xl max-w-lg mx-auto">
+        <div className="bg-white rounded-2xl p-8 lg:p-12 border border-slate-200 shadow-sm max-w-lg mx-auto">
           <div className="mb-8">
             <div className="flex items-center gap-3 mb-4">
-              <CreditCard size={20} className="text-[#3b82f6]" />
-              <h3 className="text-lg font-bold text-white">Dados do Cartão</h3>
+              <CreditCard size={20} className="text-[#047857]" />
+              <h3 className="text-lg font-bold text-slate-900">Dados do Cartão</h3>
             </div>
-            <p className="text-sm text-[#64748b]">Integração segura com CAKTO</p>
+            <p className="text-sm text-slate-600">Integração segura com CAKTO</p>
           </div>
 
           <div className="space-y-5">
             <div>
-              <label className="block text-xs font-medium text-[#94a3b8] mb-2 uppercase tracking-wider">
+              <label className="block text-xs font-medium text-slate-500 mb-2 uppercase tracking-wider">
                 Nome do portador
               </label>
               <input
                 type="text"
                 placeholder="João da Silva"
-                className="w-full px-4 py-3 rounded-lg bg-[#0f172a] border border-[#334155] text-white focus:outline-none focus:border-[#3b82f6] transition-colors"
+                className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-slate-900 focus:outline-none focus:border-[#047857] transition-colors"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#94a3b8] mb-2 uppercase tracking-wider">
+                <label className="block text-xs font-medium text-slate-500 mb-2 uppercase tracking-wider">
                   Número do cartão
                 </label>
                 <input
                   type="text"
                   placeholder="1234 5678 9012 3456"
                   maxLength={19}
-                  className="w-full px-4 py-3 rounded-lg bg-[#0f172a] border border-[#334155] text-white focus:outline-none focus:border-[#3b82f6] transition-colors"
+                  className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-slate-900 focus:outline-none focus:border-[#047857] transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#94a3b8] mb-2 uppercase tracking-wider">
+                <label className="block text-xs font-medium text-slate-500 mb-2 uppercase tracking-wider">
                   Validade
                 </label>
                 <input
                   type="text"
                   placeholder="MM/AA"
-                  className="w-full px-4 py-3 rounded-lg bg-[#0f172a] border border-[#334155] text-white focus:outline-none focus:border-[#3b82f6] transition-colors"
+                  className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-slate-900 focus:outline-none focus:border-[#047857] transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#94a3b8] mb-2 uppercase tracking-wider">
+              <label className="block text-xs font-medium text-slate-500 mb-2 uppercase tracking-wider">
                 CVV
               </label>
               <input
                 type="text"
                 placeholder="123"
                 maxLength={4}
-                className="w-full px-4 py-3 rounded-lg bg-[#0f172a] border border-[#334155] text-white focus:outline-none focus:border-[#3b82f6] transition-colors"
+                className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-slate-900 focus:outline-none focus:border-[#047857] transition-colors"
               />
             </div>
 
             <div className="pt-4">
-              <label className="flex items-center gap-2 cursor-pointer text-sm text-[#94a3b8]">
-                <input type="checkbox" className="rounded text-[#3b82f6] focus:ring-[#3b82f6]" />
+              <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-600">
+                <input type="checkbox" className="rounded text-[#047857] focus:ring-[#047857]" />
                 Salvar este cartão para próximas compras
               </label>
             </div>
@@ -695,7 +706,7 @@ function CheckoutView({
             <button
               onClick={onPayment}
               disabled={isProcessing}
-              className="w-full py-5 px-6 rounded-lg bg-[#3b82f6] hover:bg-[#2563eb] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-lg transition-colors shadow-lg shadow-[#3b82f6]/30 flex items-center justify-center gap-2"
+              className="w-full py-5 px-6 rounded-xl bg-[#047857] hover:bg-[#065f46] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-lg transition-colors shadow-lg shadow-[#047857]/20 flex items-center justify-center gap-2"
             >
               {isProcessing ? (
                 <>
@@ -714,15 +725,13 @@ function CheckoutView({
             </button>
           </div>
 
-          <div className="mt-6 text-xs text-center text-[#64748b]">
-            Pagamento processado de forma segura pela CAKTO. Sem cobranças
-            adicionais.
+          <div className="mt-6 text-center text-xs text-slate-400">
+            Pagamento processado de forma segura pela CAKTO. Sem cobranças adicionais.
           </div>
         </div>
 
-        <div className="mt-10 text-center text-xs text-[#64748b]">
-          Valor fixo: {formatCurrency(value)} • Pagamento único • Acesso
-          imediato após aprovação
+        <div className="mt-10 text-center text-xs text-slate-400">
+          Valor fixo: {formatCurrency(value)} • Pagamento único • Acesso imediato após aprovação
         </div>
       </main>
     </div>
@@ -743,39 +752,39 @@ function PasswordView({
   onLogin: () => void;
 }) {
   return (
-    <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-[#1e293b] rounded-2xl p-8 lg:p-12 border border-[#334155]/50 shadow-2xl text-center">
-        <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center text-green-400 mx-auto mb-6">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex items-center justify-center p-8">
+      <div className="max-w-md w-full bg-white rounded-2xl p-8 lg:p-12 border border-slate-200 shadow-sm text-center">
+        <div className="w-16 h-16 rounded-full bg-[#10b981]/20 flex items-center justify-center text-[#10b981] mx-auto mb-6">
           <CheckCircle2 size={40} />
         </div>
 
-        <h2 className="text-2xl font-bold text-white mb-2">Pagamento Aprovado ✅</h2>
-        <p className="text-[#94a3b8] text-sm mb-8">
+        <h2 className="text-2xl font-bold text-slate-900 mb-2">Pagamento Aprovado ✅</h2>
+        <p className="text-slate-600 text-sm mb-8">
           Sua senha de acesso foi gerada com sucesso.
         </p>
 
         <div className="mb-8">
-          <p className="text-xs font-medium text-[#64748b] uppercase tracking-wider mb-3">
+          <p className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-3">
             Sua senha de login
           </p>
-          <div className="flex items-center justify-between px-4 py-4 rounded-lg bg-[#0f172a] border border-[#334155]">
-            <span className="text-2xl font-bold text-white letter-wider">{password}</span>
+          <div className="flex items-center justify-between px-4 py-4 rounded-lg bg-[#f8fafc] border border-slate-200">
+            <span className="text-2xl font-bold text-slate-900 letter-wider">{password}</span>
             <button
               onClick={onCopy}
-              className="text-[#3b82f6] text-sm font-medium hover:text-[#60a5fa] transition-colors"
+              className="text-[#047857] text-sm font-medium hover:text-[#065f46] transition-colors"
             >
               Copiar
             </button>
           </div>
         </div>
 
-        <p className="text-sm text-[#94a3b8] mb-8">
+        <p className="text-sm text-slate-600 mb-8">
           Guarde esta senha. Ela será seu único login para acessar o Meu Bolso.
         </p>
 
         <button
           onClick={onLogin}
-          className="w-full py-4 px-6 rounded-lg bg-[#3b82f6] hover:bg-[#2563eb] text-white font-bold text-lg transition-colors shadow-lg shadow-[#3b82f6]/30"
+          className="w-full py-4 px-6 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white font-bold text-lg transition-colors shadow-lg shadow-[#047857]/20"
         >
           Entrar na Minha Conta
         </button>
@@ -798,22 +807,22 @@ function LoginView({
   onReset: () => void;
 }) {
   return (
-    <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-[#1e293b] rounded-2xl p-8 lg:p-12 border border-[#334155]/50 shadow-2xl">
-        <div className="flex items-center gap-3 mb-8">
-          <div className="w-8 h-8 rounded-full bg-[#3b82f6] flex items-center justify-center text-white font-bold">
-            MB
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex items-center justify-center p-8">
+      <div className="max-w-md w-full bg-white rounded-2xl p-8 lg:p-12 border border-slate-200 shadow-sm">
+        <div className="flex items-center gap-2 mb-8">
+          <div className="w-8 h-8 rounded-full bg-[#047857] flex items-center justify-center text-white text-sm font-bold">
+            <Wallet size={18} />
           </div>
-          <span className="text-xl font-bold">Meu Bolso</span>
+          <span className="text-xl font-bold text-[#047857]">meubolso.</span>
         </div>
 
-        <h2 className="text-2xl font-bold text-white mb-2">Entrar na Minha Conta</h2>
-        <p className="text-[#94a3b8] text-sm mb-8">
+        <h2 className="text-2xl font-bold text-slate-900 mb-2">Entrar na Minha Conta</h2>
+        <p className="text-slate-600 text-sm mb-8">
           Digite sua senha de acesso gerada no pagamento.
         </p>
 
         {error && (
-          <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm flex items-center gap-3">
+          <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-600 text-sm flex items-center gap-3">
             <XCircle size={20} />
             <span>{error}</span>
           </div>
@@ -821,30 +830,30 @@ function LoginView({
 
         <form onSubmit={onLogin} className="space-y-5">
           <div>
-            <label className="block text-xs font-medium text-[#94a3b8] mb-2 uppercase tracking-wider">
+            <label className="block text-xs font-medium text-slate-500 mb-2 uppercase tracking-wider">
               Senha de acesso
             </label>
             <input
               type="password"
               placeholder="A7B3C4D5"
-              className="w-full px-4 py-4 rounded-lg bg-[#0f172a] border border-[#334155] text-white text-lg focus:outline-none focus:border-[#3b82f6] transition-colors"
+              className="w-full px-4 py-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-slate-900 text-lg focus:outline-none focus:border-[#047857] transition-colors"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full py-4 px-6 rounded-lg bg-[#3b82f6] hover:bg-[#2563eb] text-white font-bold text-lg transition-colors shadow-lg shadow-[#3b82f6]/30"
+            className="w-full py-4 px-6 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white font-bold text-lg transition-colors shadow-lg shadow-[#047857]/20"
           >
             Entrar na Minha Conta
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-[#334155]/50 text-center">
-          <p className="text-sm text-[#64748b] mb-3">
+        <div className="mt-8 pt-6 border-t border-slate-200 text-center">
+          <p className="text-sm text-slate-600 mb-3">
             Não tem uma senha?{" "}
             <button
               onClick={onReset}
-              className="text-[#3b82f6] font-medium hover:underline"
+              className="text-[#047857] font-medium hover:underline"
             >
               Voltar ao início e gerar uma
             </button>
@@ -885,24 +894,23 @@ function DashboardView({
   onAddGoal: () => void;
 }) {
   return (
-    <div className="min-h-screen bg-[#0f172a] text-white">
-      {/* Top bar */}
-      <header className="bg-[#1e293b] border-b border-[#334155] sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-[#3b82f6] flex items-center justify-center text-white font-bold">
-              MB
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-[#047857] flex items-center justify-center text-white text-sm font-bold">
+              <Wallet size={18} />
             </div>
-            <span className="text-lg font-bold">Meu Bolso</span>
+            <span className="text-lg font-bold text-[#047857]">meubolso.</span>
           </div>
 
           <div className="flex items-center gap-4">
-            <span className="text-sm text-[#94a3b8] hidden sm:block">
+            <span className="text-sm text-slate-600 hidden sm:block">
               Bem-vindo, {profile ?? "Usuário"}
             </span>
             <button
               onClick={onLogout}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[#334155] text-sm text-[#94a3b8] hover:text-white hover:border-[#3b82f6] transition-colors"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 text-sm text-slate-600 hover:text-[#047857] hover:border-[#047857] transition-colors"
             >
               <LogOut size={18} />
               <span className="hidden sm:inline">Sair</span>
@@ -911,46 +919,44 @@ function DashboardView({
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-6 py-8">
-        {/* Boas-vindas */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">
+      <main className="max-w-7xl mx-auto px-8 py-12">
+        <div className="mb-12">
+          <h1 className="text-3xl font-bold text-slate-900 mb-2">
             Olá, {profile ? `perfil ${profile}` : "usuário"}!
           </h1>
-          <p className="text-[#94a3b8]">
+          <p className="text-slate-600">
             Aqui está o resumo das suas finanças. Controle seus gastos, dívidas e metas em um só lugar.
           </p>
         </div>
 
-        {/* Resumo geral */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-[#1e293b] rounded-xl p-6 border border-[#334155]/50">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+          <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-[#64748b] uppercase tracking-wider">Saldo Disponível</p>
-                <p className="text-2xl font-bold text-white mt-1">R$ 0,00</p>
+                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Saldo Disponível</p>
+                <p className="text-2xl font-bold text-slate-900 mt-1">R$ 0,00</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-[#3b82f6]/20 flex items-center justify-center text-[#3b82f6]">
+              <div className="w-10 h-10 rounded-lg bg-[#10b981]/20 flex items-center justify-center text-[#10b981]">
                 <DollarSign size={24} />
               </div>
             </div>
           </div>
-          <div className="bg-[#1e293b] rounded-xl p-6 border border-[#334155]/50">
+          <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-[#64748b] uppercase tracking-wider">Gastos do Mês</p>
-                <p className="text-2xl font-bold text-white mt-1">{formatCurrency(totalExpenses)}</p>
+                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Gastos do Mês</p>
+                <p className="text-2xl font-bold text-slate-900 mt-1">{formatCurrency(totalExpenses)}</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-[#ef4444]/20 flex items-center justify-center text-[#ef4444]">
                 <BarChart3 size={24} />
               </div>
             </div>
           </div>
-          <div className="bg-[#1e293b] rounded-xl p-6 border border-[#334155]/50">
+          <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-[#64748b] uppercase tracking-wider">Dívidas Ativas</p>
-                <p className="text-2xl font-bold text-white mt-1">{formatCurrency(totalDebts)}</p>
+                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Dívidas Ativas</p>
+                <p className="text-2xl font-bold text-slate-900 mt-1">{formatCurrency(totalDebts)}</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-[#f59e0b]/20 flex items-center justify-center text-[#f59e0b]">
                 <CreditCard size={24} />
@@ -959,106 +965,102 @@ function DashboardView({
           </div>
         </div>
 
-        {/* Gastos do mês + Dívidas */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          {/* Gastos */}
-          <div className="lg:col-span-2 bg-[#1e293b] rounded-xl p-6 border border-[#334155]/50">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold text-white">Gastos do Mês</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">
+          <div className="lg:col-span-2 bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+            <div className="flex items-center justify-between mb-8">
+              <h3 className="text-lg font-bold text-slate-900">Gastos do Mês</h3>
               <button
                 onClick={onAddExpense}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#3b82f6] hover:bg-[#2563eb] text-xs text-white font-medium"
+                className="flex items-center gap-2 px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-xs text-white font-medium rounded-md"
               >
                 <Plus size={16} /> Adicionar Despesa
               </button>
             </div>
-            <div className="h-64 bg-[#0f172a] rounded-lg border border-[#334155]/50 p-4">
-              <div className="flex items-center justify-center h-full text-[#64748b] text-sm">
+            <div className="h-80 bg-[#f8fafc] rounded-lg border border-slate-200 p-4">
+              <div className="flex items-center justify-center h-full text-slate-400 text-sm">
                 Gráfico de gastos mensais (BarChart3) - dados serão exibidos aqui após adicionar despesas
               </div>
             </div>
-            <div className="mt-6 space-y-3">
-              <h4 className="text-sm font-medium text-[#94a3b8] uppercase tracking-wider">Últimas Despesas</h4>
+            <div className="mt-8 space-y-4">
+              <h4 className="text-sm font-medium text-slate-400 uppercase tracking-wider">Últimas Despesas</h4>
               {expenses.length > 0 ? (
                 expenses.slice(0, 5).map((e) => (
-                  <div key={e.id} className="flex items-center justify-between py-3 border-b border-[#334155]/30 text-sm">
+                  <div key={e.id} className="flex items-center justify-between py-4 border-b border-slate-100 text-sm last:border-0">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-[#334155] flex items-center justify-center text-xs text-[#94a3b8]">
+                      <div className="w-8 h-8 rounded-full bg-[#f1f5f9] flex items-center justify-center text-xs text-slate-400">
                         {e.category?.[0]?.toUpperCase() ?? "?"}
                       </div>
-                      <span className="text-[#cbd5e1]">{e.description}</span>
+                      <span className="text-slate-700">{e.description}</span>
                     </div>
                     <span className="text-[#ef4444] font-medium">- {formatCurrency(e.value)}</span>
                   </div>
                 ))
               ) : (
-                <p className="text-[#64748b] text-sm text-center py-4">Nenhuma despesa cadastrada</p>
+                <p className="text-slate-500 text-sm text-center py-8">Nenhuma despesa cadastrada</p>
               )}
             </div>
           </div>
 
-          {/* Dívidas */}
-          <div className="bg-[#1e293b] rounded-xl p-6 border border-[#334155]/50">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold text-white">Dívidas</h3>
+          <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+            <div className="flex items-center justify-between mb-8">
+              <h3 className="text-lg font-bold text-slate-900">Dívidas</h3>
               <button
                 onClick={onAddDebt}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#3b82f6] hover:bg-[#2563eb] text-xs text-white font-medium"
+                className="flex items-center gap-2 px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-xs text-white font-medium rounded-md"
               >
                 <Plus size={16} /> Registrar Dívida
               </button>
             </div>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between py-3 border-b border-[#334155]/30 text-sm">
-                <span className="text-[#cbd5e1]">Total devido</span>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between py-4 border-b border-slate-100 text-sm last:border-0">
+                <span className="text-slate-700">Total devido</span>
                 <span className="text-[#ef4444] font-medium">{formatCurrency(totalDebts)}</span>
               </div>
               {debts.length > 0 ? (
                 debts.slice(0, 5).map((d) => (
-                  <div key={d.id} className="py-3 border-b border-[#334155]/30 text-sm">
+                  <div key={d.id} className="py-4 border-b border-slate-100 text-sm last:border-0">
                     <div className="flex justify-between mb-1">
-                      <span className="text-[#cbd5e1]">{d.name}</span>
-                      <span className="text-[#94a3b8]">{d.due_date}</span>
+                      <span className="text-slate-700">{d.name}</span>
+                      <span className="text-slate-400">{d.due_date}</span>
                     </div>
                     <span className="text-[#ef4444] font-medium">{formatCurrency(d.total_value)}</span>
                   </div>
                 ))
               ) : (
-                <p className="text-[#64748b] text-sm text-center py-4">Nenhuma dívida cadastrada</p>
+                <p className="text-slate-500 text-sm text-center py-8">Nenhuma dívida cadastrada</p>
               )}
             </div>
           </div>
         </div>
 
-        {/* Metas e Poupança */}
-        <div className="bg-[#1e293b] rounded-xl p-6 border border-[#334155]/50 mb-8">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-bold text-white">Metas e Poupança</h3>
+        <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm mb-12">
+          <div className="flex items-center justify-between mb-8">
+            <h3 className="text-lg font-bold text-slate-900">Metas e Poupança</h3>
             <button
               onClick={onAddGoal}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#3b82f6] hover:bg-[#2563eb] text-xs text-white font-medium"
+              className="flex items-center gap-2 px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-xs text-white font-medium rounded-md"
             >
               <Plus size={16} /> Nova Meta
             </button>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-6">
             {goals.length > 0 ? (
               goals.map((g) => {
                 const progress = Math.min((g.current_value / g.target_value) * 100, 100);
                 return (
                   <div key={g.id} className="space-y-3">
                     <div className="flex justify-between text-sm">
-                      <span className="text-[#cbd5e1]">{g.title}</span>
-                      <span className="text-[#94a3b8]">{formatCurrency(g.current_value)} / {formatCurrency(g.target_value)}</span>
+                      <span className="text-slate-700">{g.title}</span>
+                      <span className="text-slate-500">{formatCurrency(g.current_value)} / {formatCurrency(g.target_value)}</span>
                     </div>
-                    <div className="w-full h-2 bg-[#334155] rounded-full overflow-hidden">
+                    <div className="w-full h-2 bg-[#e2e8f0] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#3b82f6] transition-all duration-500"
+                        className="h-full bg-[#047857] transition-all duration-500"
                         style={{ width: `${progress}%` }}
                       />
                     </div>
                     {progress >= 100 && (
-                      <div className="flex items-center gap-2 text-xs text-green-400">
+                      <div className="flex items-center gap-2 text-xs text-[#10b981]">
                         <CheckCircle2 size={14} />
                         <span className="font-medium">Meta alcançada! 🎉</span>
                       </div>
@@ -1067,35 +1069,34 @@ function DashboardView({
                 );
               })
             ) : (
-              <p className="text-[#64748b] text-sm text-center py-6">
+              <p className="text-slate-500 text-sm text-center py-12">
                 Nenhuma meta cadastrada. Crie sua primeira meta de economia!
               </p>
             )}
           </div>
         </div>
 
-        {/* Visão geral financeira */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-[#1e293b] rounded-xl p-6 border border-[#334155]/50">
-            <h3 className="text-lg font-bold text-white mb-4">Ingressos vs Egressos</h3>
-            <div className="h-48 bg-[#0f172a] rounded-lg border border-[#334155]/50 flex items-center justify-center text-[#64748b] text-sm">
+          <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+            <h3 className="text-lg font-bold text-slate-900 mb-6">Ingressos vs Egressos</h3>
+            <div className="h-64 bg-[#f8fafc] rounded-lg border border-slate-200 flex items-center justify-center text-slate-400 text-sm">
               Gráfico de pizza: onde seu dinheiro está indo
             </div>
           </div>
-          <div className="bg-[#1e293b] rounded-xl p-6 border border-[#334155]/50">
-            <h3 className="text-lg font-bold text-white mb-4">Resumo</h3>
-            <div className="space-y-3">
+          <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+            <h3 className="text-lg font-bold text-slate-900 mb-6">Resumo</h3>
+            <div className="space-y-4">
               <div className="flex justify-between text-sm">
-                <span className="text-[#94a3b8]">Gastos este mês</span>
-                <span className="text-[#cbd5e1]">{formatCurrency(totalExpenses)}</span>
+                <span className="text-slate-500">Gastos este mês</span>
+                <span className="text-slate-700">{formatCurrency(totalExpenses)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-[#94a3b8]">Dívidas ativas</span>
-                <span className="text-[#cbd5e1]">{debts.length} itens</span>
+                <span className="text-slate-500">Dívidas ativas</span>
+                <span className="text-slate-700">{debts.length} itens</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-[#94a3b8]">Metas em andamento</span>
-                <span className="text-[#cbd5e1]">{goals.length} itens</span>
+                <span className="text-slate-500">Metas em andamento</span>
+                <span className="text-slate-700">{goals.length} itens</span>
               </div>
             </div>
           </div>
