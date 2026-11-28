@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowRight,
   Lock,
@@ -924,9 +925,19 @@ function CheckoutView({
               {pixData ? (
                 <div className="text-center">
                   <div className="inline-block p-4 bg-white border border-slate-200 rounded-xl mb-4">
-                    <div className="w-48 h-48 mx-auto bg-[#f0fdfa] rounded-lg flex items-center justify-center text-4xl">
-                      🐷
-                    </div>
+                    {pixData.qrCode ? (
+                      <QRCodeSVG
+                        value={pixData.qrCode}
+                        size={192}
+                        bgColor="#ffffff"
+                        fgColor="#047857"
+                        level="M"
+                      />
+                    ) : (
+                      <div className="w-48 h-48 flex items-center justify-center text-4xl">
+                        🐷
+                      </div>
+                    )}
                   </div>
                   <p className="text-xs text-slate-500 mb-3 break-all px-4">
                     {pixData.qrCode}
