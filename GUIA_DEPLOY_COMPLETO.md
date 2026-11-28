@@ -162,17 +162,49 @@ No menu lateral do Supabase:
 
 ---
 
-## PASSO 4: Configurar a CAKTO (5 minutos)
+## PASSO 4: Configurar a CAKTO (10 minutos)
 
-1. Acesse https://app.cakto.com e faça login
-2. Vá em **Configurações** → **API** (ou Integrações → API)
-3. Copie esses dois valores:
+### 4.1 Criar chave de API
+
+1. Acesse https://app.cakto.com.br e faça login
+2. Vá em **Integrações** → **Cakto API** → **Criar Chave de API**
+3. Nome: `Meu Bolso`
+4. **Escopos obrigatórios:** marque `Leitura`, `Escrita`, `Pagamentos`,
+   `Tokenização de Cartão`, `Pedidos` e `Webhooks`
+5. Salve e copie:
    - **Client ID**
-   - **Client Secret**
-4. Anote também a URL da API: `https://api.cakto.com`
+   - **Client Secret** (aparece só neste momento!)
 
-> ⚠️ Se estiver em ambiente de teste/sandbox, use as credenciais de sandbox.  
-> No código atual, o pagamento é simulado após chamada à API. Para produção real, implemente verificação via webhook.
+### 4.2 Criar o produto de R$ 47,90 e pegar o ID da oferta
+
+1. No painel Cakto, vá em **Produtos** → **Criar produto**
+2. Nome: `Meu Bolso - Acesso`, Preço: `47,90`
+3. Em **Formas de pagamento**, habilite: **Pix**, **Cartão de crédito** e
+   **Apple Pay / Google Pay** (carteiras digitais)
+4. Salve. O painel cria automaticamente a **oferta**, o checkout e o link
+5. Abra o produto → **Ofertas** e copie o **ID da oferta** (ex: `32f9yzc`)
+   - Esse ID vai nas variáveis `CAKTO_OFFER_ID` e `NEXT_PUBLIC_CAKTO_OFFER_ID`
+   - O link do checkout será `https://pay.cakto.com.br/<id-da-oferta>`
+
+### 4.3 Cadastrar o Webhook
+
+1. Vá em **Integrações** → **Webhooks** → **Criar webhook**
+2. URL: `https://SEU-SITE.vercel.app/api/cakto/webhook`
+3. Eventos: marque **`purchase_approved`** (e, se quiser, `pix_gerado`)
+4. Salve e copie o **Secret** do webhook → variável `CAKTO_WEBHOOK_SECRET`
+
+> 💡 O webhook libera a senha de acesso mesmo se o usuário fechar o navegador
+> antes do redirect (importante para Pix pago em outro aparelho).
+
+### 4.4 (Opcional) Redirect pós-pagamento
+
+No produto: **Configurações → Checkout → Redirecionar após o pagamento**:
+```
+https://SEU-SITE.vercel.app/payment/success?token={{callback}}
+```
+> O recurso de redirect precisa ser liberado pelo Compliance da Cakto
+> (e-mail: compliance@cakto.com.br, assunto: "Post Payment Redirect - Liberar Acesso").
+> Sem ele, o site ainda funciona via webhook + polling do Pix.
 
 ---
 
@@ -191,20 +223,27 @@ No painel da Vercel, vá em:
 
 Adicione cada variável abaixo (clique em **Add New**, preencha, salve):
 
-| Nome da Variável | Valor (colo o que você copiou) |
-|------------------|-------------------------------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Project URL do Supabase (ex: `https://abcdefghijklmnop.supabase.co`) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Chave anon do Supabase (ex: `eyJhbGci...`) |
-| `CAKTO_CLIENT_ID` | Client ID da CAKTO |
-| `CAKTO_CLIENT_SECRET` | Client Secret da CAKTO |
-| `CAKTO_API_URL` | `https://api.cakto.com` |
-| `PAYMENT_AMOUNT_CENTS` | `4790` |
-| `PAYMENT_CURRENCY` | `BRL` |
-| `NEXT_PUBLIC_APP_URL` | URL do seu site na Vercel (ex: `https://meu-bolso.vercel.app`) |
+| Nome da Variável | Tipo | Valor |
+|------------------|------|-------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Config | Project URL do Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Config | Publishable key (começa com `sb_`) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret | Service role key (Project Settings → API → Secret keys) |
+| `NEXT_PUBLIC_APP_URL` | Config | URL do seu site na Vercel |
+| `CAKTO_CLIENT_ID` | Config | Client ID da CAKTO |
+| `CAKTO_CLIENT_SECRET` | Secret | Client Secret da CAKTO |
+| `CAKTO_API_URL` | Config | `https://api.cakto.com.br` |
+| `NEXT_PUBLIC_CAKTO_CLIENT_ID` | Config | O mesmo Client ID da CAKTO (usado pelo SDK no navegador) |
+| `CAKTO_OFFER_ID` | Secret | ID da oferta do produto de R$ 47,90 |
+| `NEXT_PUBLIC_CAKTO_OFFER_ID` | Config | O mesmo ID da oferta (para o botão de carteiras) |
+| `CAKTO_WEBHOOK_SECRET` | Secret | Secret gerado no webhook da CAKTO |
+| `CAKTO_DEFAULT_EMAIL` | Config | `cliente@meubolso.local` |
+| `PAYMENT_AMOUNT_CENTS` | Config | `4790` |
+| `PAYMENT_CURRENCY` | Config | `BRL` |
 
-> ⚠️ **Importante:** Não coloque aspas nos valores. Apenas cole o texto direto.
+> ⚠️ Marque **Production, Preview e Development** em todas.
+> ⚠️ Não coloque aspas nos valores. Apenas cole o texto direto.
 
-6. Após adicionar todas, clique em **Redeploy** no projeto para aplicar as variáveis.
+6. Após adicionar todas, clique em **Redeploy** no projeto.
 
 ---
 

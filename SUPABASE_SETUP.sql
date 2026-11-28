@@ -105,6 +105,29 @@ create policy "Usuários podem gerenciar suas metas"
 
 ---
 
+## 5.1 Tabela de sessões de pagamento (senha gerada)
+
+```sql
+create table if not exists payment_sessions (
+  order_id text primary key,
+  callback text,
+  password text not null,
+  status text default 'paid',
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+alter table payment_sessions enable row level security;
+
+-- A API do servidor usa a service_role key, então não precisa de policy pública.
+-- Se quiser permitir leitura pelo anon key (ex: página de retorno), descomente:
+-- create policy "Ler sessão de pagamento"
+--   on payment_sessions for select
+--   using ( true );
+```
+
+---
+
 ## 6. Configuração do Auth
 
 Como não exigimos confirmação de email, certifique-se de que no Supabase Dashboard:

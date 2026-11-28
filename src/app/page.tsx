@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   ArrowRight,
   Lock,
@@ -110,13 +110,44 @@ export default function Home() {
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [dashboardData, setDashboardData] = useState<any>(null);
+  const [paymentMethod, setPaymentMethod] = useState<"pix" | "card" | "wallet">("pix");
+  const [pixData, setPixData] = useState<{
+    orderId: string;
+    qrCode: string;
+    expirationDate: string | null;
+  } | null>(null);
+  const [customerInfo, setCustomerInfo] = useState({
+    name: "",
+    email: "",
+    docNumber: "",
+    phone: "",
+  });
+  const [sdkReady, setSdkReady] = useState(false);
+  const [installments, setInstallments] = useState(1);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
     const saved = localStorage.getItem("meu_bolso_password");
-    if (saved) {
+
+    if (saved && params.get("login") !== "1") {
       setSavedPassword(saved);
       setView("dashboard");
       loadDashboardData();
+    } else if (params.get("login") === "1") {
+      setView("login");
+    }
+
+    // SDK da CAKTO (tokenização + antifraude)
+    const scriptId = "cakto-sdk-script";
+    if (!document.getElementById(scriptId)) {
+      const script = document.createElement("script");
+      script.id = scriptId;
+      script.src = "https://cakto-sdk.pages.dev/cakto-sdk.min.js";
+      script.async = true;
+      script.onload = () => setSdkReady(true);
+      document.head.appendChild(script);
+    } else {
+      setSdkReady(true);
     }
   }, []);
 
@@ -154,75 +185,145 @@ export default function Home() {
     setView("checkout");
   };
 
-  const handlePayment = async () => {
+  /** Finaliza: salva senha no navegador e mostra a tela de senha gerada. */
+  const finishWithPassword = (password: string) => {
+    setGeneratedPassword(password);
+    localStorage.setItem("meu_bolso_password", password);
+    setSavedPassword(password);
+    setView("password");
+    loadDashboardData();
+  };
+
+  /** Gera a senha no backend (idempotente) a partir de um pedido pago. */
+  const grantFromOrder = async (
+    orderId: string,
+    callback?: string | null
+  ): Promise<string> => {
+    const res = await fetch("/api/access/grant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId,
+        callback: callback || null,
+        quizProfile: quizProfile ?? null,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.password) {
+      throw new Error(data.error || "Falha ao gerar senha de acesso");
+    }
+    return data.password;
+  };
+
+  /** Pix: cria cobrança e faz polling até o pagamento ser aprovado. */
+  const handlePixPayment = async () => {
     setIsProcessingPayment(true);
     setPaymentError(null);
 
     try {
-      const tokenResponse = await fetch(`${process.env.CAKTO_API_URL || "https://api.cakto.com"}/oauth/token`, {
+      const callback = crypto.randomUUID();
+      const res = await fetch("/api/cakto/payment/pix", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          client_id: process.env.CAKTO_CLIENT_ID,
-          client_secret: process.env.CAKTO_CLIENT_SECRET,
-          grant_type: "client_credentials",
-        }),
+        body: JSON.stringify({ customer: customerInfo, callback }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.orderId) {
+        throw new Error(data.error || "Falha ao gerar Pix");
+      }
+
+      setPixData({
+        orderId: data.orderId,
+        qrCode: data.qrCode || "",
+        expirationDate: data.expirationDate || null,
       });
 
-      if (!tokenResponse.ok) {
-        throw new Error("Falha ao autenticar com a CAKTO");
+      // Polling do status do pedido
+      const orderId = data.orderId;
+      const maxAttempts = 120; // ~4 minutos (2s cada)
+      for (let i = 0; i < maxAttempts; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const statusRes = await fetch(`/api/cakto/order/${orderId}`);
+        const statusData = await statusRes.json();
+
+        if (statusData.status === "paid") {
+          const password = await grantFromOrder(orderId, callback);
+          finishWithPassword(password);
+          return;
+        }
+        if (
+          statusData.status === "refused" ||
+          statusData.status === "canceled" ||
+          statusData.status === "blocked"
+        ) {
+          throw new Error("Pagamento não aprovado. Tente novamente.");
+        }
       }
-
-      const tokenData = await tokenResponse.json();
-      const accessToken = tokenData.access_token;
-
-      const paymentResponse = await fetch(`${process.env.CAKTO_API_URL || "https://api.cakto.com"}/v1/payment`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          amount: PAYMENT_VALUE_CENTS,
-          currency: (process.env.PAYMENT_CURRENCY as string) || "BRL",
-          customer_name: "Cliente Meu Bolso",
-          customer_email: null,
-          redirect_urls: {
-            success: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/payment/success`,
-            failure: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/payment/failure`,
-          },
-        }),
-      });
-
-      if (!paymentResponse.ok) {
-        throw new Error("Falha ao criar pagamento na CAKTO");
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-
-      const password = generatePassword();
-      setGeneratedPassword(password);
-
-      const { error: dbError } = await supabase
-        .from("profiles")
-        .insert({
-          id: "TXN_" + Date.now(),
-          email: null,
-          password_hash: null,
-          generated_password: password,
-          quiz_profile: quizProfile ?? null,
-        });
-
-      if (dbError) {
-        console.error("Erro ao salvar perfil no Supabase:", dbError);
-      }
-
-      setView("password");
+      throw new Error("Tempo esgotado aguardando o pagamento Pix.");
     } catch (err: any) {
-      setPaymentError(err.message || "Pagamento não aprovado. Tente novamente.");
+      setPaymentError(err.message || "Falha no pagamento Pix");
     } finally {
       setIsProcessingPayment(false);
     }
+  };
+
+  /** Cartão: tokeniza no browser via SDK da CAKTO e cria a cobrança. */
+  const handleCardPayment = async (
+    cardToken: string,
+    antifraudReference: string
+  ) => {
+    setIsProcessingPayment(true);
+    setPaymentError(null);
+
+    try {
+      const callback = crypto.randomUUID();
+      const res = await fetch("/api/cakto/payment/card", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cardToken,
+          antifraudReference,
+          installments,
+          customer: customerInfo,
+          callback,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.orderId) {
+        throw new Error(data.error || "Falha ao processar cartão");
+      }
+
+      if (data.status === "paid") {
+        const password = await grantFromOrder(data.orderId, callback);
+        finishWithPassword(password);
+      } else if (
+        data.status === "declined" ||
+        data.status === "refused" ||
+        data.status === "blocked"
+      ) {
+        throw new Error("Pagamento recusado pelo banco. Tente outro cartão.");
+      } else {
+        // Status intermediário: aguarda confirmação
+        const password = await grantFromOrder(data.orderId, callback);
+        finishWithPassword(password);
+      }
+    } catch (err: any) {
+      setPaymentError(err.message || "Falha no pagamento com cartão");
+    } finally {
+      setIsProcessingPayment(false);
+    }
+  };
+
+  /** Carteiras digitais: redireciona para o checkout hospedado da CAKTO. */
+  const handleWalletPayment = () => {
+    const offerId = process.env.NEXT_PUBLIC_CAKTO_OFFER_ID;
+    if (!offerId) {
+      setPaymentError("Checkout de carteiras não configurado.");
+      return;
+    }
+    const callback = crypto.randomUUID();
+    sessionStorage.setItem("meu_bolso_callback", callback);
+    window.location.href = `https://pay.cakto.com.br/${offerId}?callback=${callback}`;
   };
 
   const handleCopyPassword = () => {
@@ -317,12 +418,24 @@ export default function Home() {
   }
 
   if (view === "checkout") {
-    return <CheckoutView
-      value={PAYMENT_VALUE_BRL}
-      isProcessing={isProcessingPayment}
-      error={paymentError}
-      onPayment={handlePayment}
-    />;
+    return (
+      <CheckoutView
+        value={PAYMENT_VALUE_BRL}
+        isProcessing={isProcessingPayment}
+        error={paymentError}
+        paymentMethod={paymentMethod}
+        onSelectMethod={setPaymentMethod}
+        customerInfo={customerInfo}
+        onCustomerChange={setCustomerInfo}
+        pixData={pixData}
+        installments={installments}
+        onInstallmentsChange={setInstallments}
+        sdkReady={sdkReady}
+        onPixPayment={handlePixPayment}
+        onCardPayment={handleCardPayment}
+        onWalletPayment={handleWalletPayment}
+      />
+    );
   }
 
   if (view === "password") {
@@ -632,13 +745,99 @@ function CheckoutView({
   value,
   isProcessing,
   error,
-  onPayment,
+  paymentMethod,
+  onSelectMethod,
+  customerInfo,
+  onCustomerChange,
+  pixData,
+  installments,
+  onInstallmentsChange,
+  sdkReady,
+  onPixPayment,
+  onCardPayment,
+  onWalletPayment,
 }: {
   value: number;
   isProcessing: boolean;
   error: string | null;
-  onPayment: () => void;
+  paymentMethod: "pix" | "card" | "wallet";
+  onSelectMethod: (m: "pix" | "card" | "wallet") => void;
+  customerInfo: { name: string; email: string; docNumber: string; phone: string };
+  onCustomerChange: (c: { name: string; email: string; docNumber: string; phone: string }) => void;
+  pixData: { orderId: string; qrCode: string; expirationDate: string | null } | null;
+  installments: number;
+  onInstallmentsChange: (n: number) => void;
+  sdkReady: boolean;
+  onPixPayment: () => void;
+  onCardPayment: (cardToken: string, antifraudReference: string) => void;
+  onWalletPayment: () => void;
 }) {
+  const [card, setCard] = useState({
+    holderName: "",
+    cardNumber: "",
+    expMonth: "",
+    expYear: "",
+    cvv: "",
+  });
+  const [cardError, setCardError] = useState<string | null>(null);
+  const sdkRef = useRef<any>(null);
+
+  // Inicializa o SDK da CAKTO no browser
+  useEffect(() => {
+    if (!sdkReady) return;
+    const Cakto = (window as any).Cakto;
+    if (!Cakto?.CaktoSDK) return;
+
+    const clientId = process.env.NEXT_PUBLIC_CAKTO_CLIENT_ID;
+    if (!clientId) return;
+
+    sdkRef.current = new Cakto.CaktoSDK({ client_id: clientId });
+    sdkRef.current.initAntifraud().catch(() => {});
+  }, [sdkReady]);
+
+  const handleCardSubmit = async () => {
+    setCardError(null);
+    const sdk = sdkRef.current;
+
+    if (!sdk) {
+      setCardError(
+        "SDK da CAKTO não carregado. Verifique NEXT_PUBLIC_CAKTO_CLIENT_ID."
+      );
+      return;
+    }
+    if (!card.cardNumber || !card.cvv || !card.expMonth || !card.expYear) {
+      setCardError("Preencha os dados do cartão.");
+      return;
+    }
+
+    try {
+      const digits = card.cardNumber.replace(/\D/g, "");
+      const { cardToken } = await sdk.createToken({
+        holderName: card.holderName || customerInfo.name || undefined,
+        cardNumber: digits,
+        cvv: card.cvv,
+        expMonth: card.expMonth,
+        expYear: card.expYear,
+      });
+
+      await sdk.completeAntifraudProfile().catch(() => {});
+      const reference = sdk.getAntifraudReference?.() || `mb_${Date.now()}`;
+
+      sdk.cleanupAntifraud?.();
+      onCardPayment(cardToken, reference);
+    } catch (err: any) {
+      setCardError(
+        err?.message || "Não foi possível tokenizar o cartão. Confira os dados."
+      );
+    }
+  };
+
+  const methods = [
+    { id: "pix" as const, label: "Pix", icon: "⚡" },
+    { id: "card" as const, label: "Cartão de crédito", icon: "💳" },
+    { id: "wallet" as const, label: "Carteiras digitais", icon: "📱" },
+  ];
+
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col">
       <header className="bg-white border-b border-slate-200 px-8 py-4">
@@ -649,18 +848,17 @@ function CheckoutView({
             </div>
             <span className="text-lg font-bold text-[#047857]">meubolso.</span>
           </div>
-          <a
-            href="/"
-            className="text-sm text-[#047857] hover:underline"
-          >
+          <a href="/" className="text-sm text-[#047857] hover:underline">
             ← Voltar
           </a>
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto py-10 px-8">
-        <div className="text-center mb-12">
-          <h1 className="text-3xl font-bold text-slate-900 mb-4">Processar Pagamento</h1>
+      <main className="max-w-2xl mx-auto py-10 px-8 w-full">
+        <div className="text-center mb-10">
+          <h1 className="text-3xl font-bold text-slate-900 mb-4">
+            Processar Pagamento
+          </h1>
           <p className="text-5xl font-extrabold text-[#047857] tracking-tight">
             {formatCurrency(value)}
           </p>
@@ -674,95 +872,223 @@ function CheckoutView({
           </div>
         )}
 
-        <div className="bg-white rounded-2xl p-8 lg:p-12 border border-slate-200 shadow-sm max-w-lg mx-auto">
-          <div className="mb-8">
-            <div className="flex items-center gap-3 mb-4">
-              <CreditCard size={20} className="text-[#047857]" />
-              <h3 className="text-lg font-bold text-slate-900">Dados do Cartão</h3>
-            </div>
-            <p className="text-sm text-slate-600">Integração segura com CAKTO</p>
-          </div>
-
-          <div className="space-y-5">
-            <div>
-              <label className="block text-xs font-medium text-slate-500 mb-2 uppercase tracking-wider">
-                Nome do portador
-              </label>
-              <input
-                type="text"
-                placeholder="João da Silva"
-                className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-slate-900 focus:outline-none focus:border-[#047857] transition-colors"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-500 mb-2 uppercase tracking-wider">
-                  Número do cartão
-                </label>
-                <input
-                  type="text"
-                  placeholder="1234 5678 9012 3456"
-                  maxLength={19}
-                  className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-slate-900 focus:outline-none focus:border-[#047857] transition-colors"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-500 mb-2 uppercase tracking-wider">
-                  Validade
-                </label>
-                <input
-                  type="text"
-                  placeholder="MM/AA"
-                  className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-slate-900 focus:outline-none focus:border-[#047857] transition-colors"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-500 mb-2 uppercase tracking-wider">
-                CVV
-              </label>
-              <input
-                type="text"
-                placeholder="123"
-                maxLength={4}
-                className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-slate-900 focus:outline-none focus:border-[#047857] transition-colors"
-              />
-            </div>
-
-            <div className="pt-4">
-              <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-600">
-                <input type="checkbox" className="rounded text-[#047857] focus:ring-[#047857]" />
-                Salvar este cartão para próximas compras
-              </label>
-            </div>
-          </div>
-
-          <div className="mt-10">
+        {/* Abas de métodos */}
+        <div className="flex gap-2 mb-8 bg-white rounded-xl p-2 border border-slate-200 shadow-sm">
+          {methods.map((m) => (
             <button
-              onClick={onPayment}
-              disabled={isProcessing}
-              className="w-full py-5 px-6 rounded-xl bg-[#047857] hover:bg-[#065f46] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-lg transition-colors shadow-lg shadow-[#047857]/20 flex items-center justify-center gap-2"
+              key={m.id}
+              onClick={() => onSelectMethod(m.id)}
+              className={`flex-1 py-3 px-3 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                paymentMethod === m.id
+                  ? "bg-[#047857] text-white shadow-sm"
+                  : "text-slate-600 hover:bg-[#f0fdfa]"
+              }`}
             >
-              {isProcessing ? (
-                <>
-                  <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                  </svg>
-                  Processando via CAKTO…
-                </>
-              ) : (
-                <>
-                  <Lock size={20} />
-                  Pagar Agora - {formatCurrency(value)}
-                </>
-              )}
+              <span className="mr-1">{m.icon}</span> {m.label}
             </button>
-          </div>
+          ))}
+        </div>
 
-          <div className="mt-6 text-center text-xs text-slate-400">
+        <div className="bg-white rounded-2xl p-8 lg:p-10 border border-slate-200 shadow-sm">
+          {/* Dados opcionais do cliente */}
+          <details className="mb-8 group">
+            <summary className="cursor-pointer text-sm font-medium text-[#047857] list-none flex items-center justify-between">
+              Seus dados (opcional)
+              <span className="text-xs text-slate-400 group-open:hidden">Preencher</span>
+            </summary>
+            <p className="text-xs text-slate-400 mt-2 mb-4">
+              Nada é obrigatório. Se deixar em branco, geramos os dados automaticamente.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+              <input
+                placeholder="Nome (opcional)"
+                value={customerInfo.name}
+                onChange={(e) => onCustomerChange({ ...customerInfo, name: e.target.value })}
+                className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+              />
+              <input
+                placeholder="E-mail (opcional)"
+                value={customerInfo.email}
+                onChange={(e) => onCustomerChange({ ...customerInfo, email: e.target.value })}
+                className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+              />
+              <input
+                placeholder="CPF (opcional)"
+                value={customerInfo.docNumber}
+                onChange={(e) => onCustomerChange({ ...customerInfo, docNumber: e.target.value })}
+                className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+              />
+              <input
+                placeholder="Telefone (opcional)"
+                value={customerInfo.phone}
+                onChange={(e) => onCustomerChange({ ...customerInfo, phone: e.target.value })}
+                className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+              />
+            </div>
+          </details>
+
+          {/* PIX */}
+          {paymentMethod === "pix" && (
+            <div>
+              <h3 className="text-lg font-bold text-slate-900 mb-2 flex items-center gap-2">
+                ⚡ Pagar com Pix
+              </h3>
+              <p className="text-sm text-slate-600 mb-6">
+                Geramos um QR Code. Escaneie no app do seu banco ou copie o código.
+              </p>
+
+              {pixData ? (
+                <div className="text-center">
+                  <div className="inline-block p-4 bg-white border border-slate-200 rounded-xl mb-4">
+                    <div className="w-48 h-48 mx-auto bg-[#f0fdfa] rounded-lg flex items-center justify-center text-4xl">
+                      🐷
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-500 mb-3 break-all px-4">
+                    {pixData.qrCode}
+                  </p>
+                  <button
+                    onClick={() => navigator.clipboard.writeText(pixData.qrCode)}
+                    className="px-5 py-2.5 rounded-lg border border-[#047857] text-[#047857] text-sm font-medium hover:bg-[#f0fdfa]"
+                  >
+                    Copiar código Pix
+                  </button>
+                  <div className="mt-6 flex items-center justify-center gap-2 text-sm text-[#047857]">
+                    <span className="w-2 h-2 bg-[#047857] rounded-full animate-pulse" />
+                    Aguardando pagamento…
+                  </div>
+                </div>
+              ) : (
+                <button
+                  onClick={onPixPayment}
+                  disabled={isProcessing}
+                  className="w-full py-4 rounded-xl bg-[#047857] hover:bg-[#065f46] disabled:opacity-60 text-white font-bold transition-colors shadow-lg shadow-[#047857]/20"
+                >
+                  {isProcessing ? "Gerando Pix…" : `Gerar Pix — ${formatCurrency(value)}`}
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* CARTÃO */}
+          {paymentMethod === "card" && (
+            <div>
+              <h3 className="text-lg font-bold text-slate-900 mb-2 flex items-center gap-2">
+                💳 Cartão de crédito
+              </h3>
+              <p className="text-sm text-slate-600 mb-6">
+                Seus dados são tokenizados pelo SDK da CAKTO e nunca trafegam pelo nosso servidor.
+              </p>
+
+              <div className="space-y-4">
+                <input
+                  placeholder="Nome impresso no cartão"
+                  value={card.holderName}
+                  onChange={(e) => setCard({ ...card, holderName: e.target.value })}
+                  className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                />
+                <input
+                  placeholder="Número do cartão"
+                  inputMode="numeric"
+                  value={card.cardNumber}
+                  onChange={(e) => setCard({ ...card, cardNumber: e.target.value })}
+                  className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                />
+                <div className="grid grid-cols-3 gap-3">
+                  <input
+                    placeholder="Mês"
+                    inputMode="numeric"
+                    maxLength={2}
+                    value={card.expMonth}
+                    onChange={(e) => setCard({ ...card, expMonth: e.target.value })}
+                    className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                  />
+                  <input
+                    placeholder="Ano"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={card.expYear}
+                    onChange={(e) => setCard({ ...card, expYear: e.target.value })}
+                    className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                  />
+                  <input
+                    placeholder="CVV"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={card.cvv}
+                    onChange={(e) => setCard({ ...card, cvv: e.target.value })}
+                    className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-500 mb-2">Parcelas</label>
+                  <select
+                    value={installments}
+                    onChange={(e) => onInstallmentsChange(Number(e.target.value))}
+                    className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                  >
+                    {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                      <option key={n} value={n}>
+                        {n}x de {formatCurrency(value / n)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {cardError && (
+                <p className="mt-4 text-sm text-red-600">{cardError}</p>
+              )}
+
+              <button
+                onClick={handleCardSubmit}
+                disabled={isProcessing}
+                className="w-full mt-8 py-4 rounded-xl bg-[#047857] hover:bg-[#065f46] disabled:opacity-60 text-white font-bold transition-colors shadow-lg shadow-[#047857]/20 flex items-center justify-center gap-2"
+              >
+                {isProcessing ? (
+                  <>
+                    <svg className="animate-spin h-5 w-5 text-white" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    Processando via CAKTO…
+                  </>
+                ) : (
+                  <>
+                    <CreditCard size={20} />
+                    Pagar {formatCurrency(value)}
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
+          {/* CARTEIRAS DIGITAIS */}
+          {paymentMethod === "wallet" && (
+            <div>
+              <h3 className="text-lg font-bold text-slate-900 mb-2 flex items-center gap-2">
+                📱 Carteiras digitais
+              </h3>
+              <p className="text-sm text-slate-600 mb-6">
+                Você será direcionado para o checkout seguro da CAKTO, onde pode
+                escolher Apple Pay, Google Pay, PicPay, PayPal, Mercado Pago e
+                outras carteiras disponíveis na sua conta.
+              </p>
+
+              <div className="rounded-xl bg-[#f0fdfa] border border-[#a7f3d0] p-5 mb-6 text-sm text-[#047857]">
+                Após o pagamento, você volta automaticamente para receber sua senha de acesso.
+              </div>
+
+              <button
+                onClick={onWalletPayment}
+                className="w-full py-4 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white font-bold transition-colors shadow-lg shadow-[#047857]/20"
+              >
+                Ir para o checkout CAKTO
+              </button>
+            </div>
+          )}
+
+          <div className="mt-8 text-center text-xs text-slate-400">
             Pagamento processado de forma segura pela CAKTO. Sem cobranças adicionais.
           </div>
         </div>

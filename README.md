@@ -76,17 +76,30 @@ npm start
 
 ---
 
-## 💳 Integração CAKTO
+## 💳 Integração CAKTO — 3 métodos de pagamento
 
-O fluxo de pagamento usa:
-1. OAuth 2.0 Client Credentials para obter `access_token`
-2. `POST /v1/payment` para criar a transação
-3. Redirecionamento para checkout da CAKTO
-4. Verificação de status e geração de senha
+A API oficial usa `https://api.cakto.com.br/public_api/` com OAuth2
+(`POST /public_api/token/`). O `client_secret` fica **somente no servidor**,
+nas rotas `/api/cakto/...`.
+
+| Método | Como funciona |
+|--------|---------------|
+| **Pix** | `POST /public_api/payments/` com `paymentMethod: "pix"` → devolve o BR Code (copia-e-cola). O front-end faz polling em `/api/cakto/order/[id]` até `status = paid`. |
+| **Cartão de crédito** | O SDK da CAKTO tokeniza o cartão no navegador (`createToken`) + coleta antifraude. O servidor chama `POST /public_api/payments/` com `paymentMethod: "credit_card"`. O número do cartão nunca chega ao servidor. Suporta 1 a 12 parcelas. |
+| **Carteiras digitais** | Redireciona para o checkout hospedado `https://pay.cakto.com.br/{offerId}?callback={token}`, onde a CAKTO exibe Apple Pay, Google Pay, PicPay, PayPal, Mercado Pago, Nubank, etc. conforme habilitado no produto. |
+
+### Confirmação e senha
+
+- **Webhook** `/api/cakto/webhook` (evento `purchase_approved`) → gera a senha
+  e salva em `payment_sessions` (idempotente por `order_id`)
+- **Redirect** `/payment/success?token=...` → consulta a senha pelo callback
+- **Pix** → polling consulta o status do pedido diretamente na CAKTO
 
 Valor fixo: **47,90 BRL**
 
-> ⚠️ No código atual, o pagamento é simulado após chamada à API da CAKTO. Em produção, implemente verificação via webhook ou redirect URL para confirmar o pagamento antes de gerar a senha.
+> ⚠️ É obrigatório criar um produto de R$ 47,90 no painel Cakto e informar o
+> **ID da oferta** nas variáveis `CAKTO_OFFER_ID` e `NEXT_PUBLIC_CAKTO_OFFER_ID`.
+> Veja o `GUIA_DEPLOY_COMPLETO.md` (Passo 4).
 
 ---
 
