@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "builds": [
+    { "src": "package.json", "use": "@vercel/nextjs-build" }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "/" }
+  ],
+  "env": {
+    "NEXT_PUBLIC_SUPABASE_URL": "@supabase_url",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "@supabase_anon_key",
+    "CAKTO_CLIENT_ID": "@cakto_client_id",
+    "CAKTO_CLIENT_SECRET": "@cakto_client_secret",
+    "CAKTO_API_URL": "@cakto_api_url",
+    "PAYMENT_AMOUNT_CENTS": "@payment_amount_cents",
+    "PAYMENT_CURRENCY": "@payment_currency",
+    "NEXT_PUBLIC_APP_URL": "@app_url"
+  }
+}
