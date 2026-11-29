@@ -5,7 +5,7 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import { SignJWT } from "jose";
 
-const BASE = "http://localhost:3000";
+const BASE = process.env.BASE_URL || "http://localhost:3000";
 const lines = fs.readFileSync(".env.local", "utf8").split(/\r?\n/);
 const value = (key) =>
   lines.find((l) => l.startsWith(key + "="))?.split("=").slice(1).join("=").trim() || "";
