@@ -19,6 +19,7 @@ create table if not exists public.payment_sessions (
   updated_at timestamptz default now()
 );
 alter table public.payment_sessions enable row level security;
+grant all on public.payment_sessions to service_role;
 
 -- ----------------------------------------------------------------------------
 -- 1. Usuários internos (id uuid gerado no servidor; NUNCA a senha)
@@ -29,6 +30,7 @@ create table if not exists public.mb_users (
   created_at timestamptz not null default now()
 );
 alter table public.mb_users enable row level security;
+grant all on public.mb_users to service_role;
 
 -- ----------------------------------------------------------------------------
 -- 2. Códigos de acesso (somente HMAC-SHA256, nunca texto puro)
@@ -41,6 +43,7 @@ create table if not exists public.mb_access_keys (
   created_at timestamptz not null default now()
 );
 alter table public.mb_access_keys enable row level security;
+grant all on public.mb_access_keys to service_role;
 create index if not exists mb_access_keys_user_idx on public.mb_access_keys(user_id);
 
 -- ----------------------------------------------------------------------------
@@ -53,6 +56,7 @@ create table if not exists public.mb_login_attempts (
   created_at timestamptz not null default now()
 );
 alter table public.mb_login_attempts enable row level security;
+grant all on public.mb_login_attempts to service_role;
 create index if not exists mb_login_attempts_lookup on public.mb_login_attempts (ip, created_at);
 
 -- ----------------------------------------------------------------------------
@@ -64,6 +68,7 @@ create table if not exists public.mb_meta (
   created_at timestamptz not null default now()
 );
 alter table public.mb_meta enable row level security;
+grant all on public.mb_meta to service_role;
 
 -- ----------------------------------------------------------------------------
 -- 4. Categorias
@@ -77,6 +82,7 @@ create table if not exists public.mb_categories (
   created_at timestamptz not null default now()
 );
 alter table public.mb_categories enable row level security;
+grant all on public.mb_categories to service_role;
 create index if not exists mb_categories_user_idx on public.mb_categories(user_id);
 
 -- ----------------------------------------------------------------------------
@@ -94,6 +100,7 @@ create table if not exists public.mb_transactions (
   created_at timestamptz not null default now()
 );
 alter table public.mb_transactions enable row level security;
+grant all on public.mb_transactions to service_role;
 create index if not exists mb_transactions_user_idx on public.mb_transactions(user_id, data desc);
 
 -- ----------------------------------------------------------------------------
@@ -109,6 +116,7 @@ create table if not exists public.mb_goals (
   created_at timestamptz not null default now()
 );
 alter table public.mb_goals enable row level security;
+grant all on public.mb_goals to service_role;
 create index if not exists mb_goals_user_idx on public.mb_goals(user_id);
 
 -- ----------------------------------------------------------------------------
@@ -121,6 +129,7 @@ create table if not exists public.mb_settings (
   updated_at timestamptz not null default now()
 );
 alter table public.mb_settings enable row level security;
+grant all on public.mb_settings to service_role;
 
 -- ============================================================================
 -- MIGRAÇÃO DOS CLIENTES EXISTENTES
