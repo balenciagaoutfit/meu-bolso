@@ -61,7 +61,7 @@ function PaymentSuccessClient() {
           <>
             <div className="rounded-2xl bg-canvas border-2 border-line p-5 flex items-center justify-between gap-4 mb-3">
               <span className="display text-3xl tracking-widest text-dark">{password}</span>
-              <button onClick={() => { navigator.clipboard.writeText(password); localStorage.setItem("meu_bolso_password", password); }} className="text-sm font-bold text-brand hover:underline inline-flex items-center gap-1">
+              <button onClick={() => navigator.clipboard.writeText(password)} className="text-sm font-bold text-brand hover:underline inline-flex items-center gap-1">
                 <Copy size={15} /> Copiar
               </button>
             </div>

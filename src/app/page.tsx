@@ -22,7 +22,6 @@ import {
   Sparkles,
   ChevronDown,
 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
 import { Confetti, Mascot } from "@/components/Mascot";
 
 /* ============================================================================
@@ -146,6 +145,7 @@ export default function Home() {
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [generatedPassword, setGeneratedPassword] = useState<string | null>(null);
   const [savedPassword, setSavedPassword] = useState<string | null>(null);
+  const [authenticated, setAuthenticated] = useState(false);
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [dashboardData, setDashboardData] = useState<any>(null);
@@ -169,13 +169,20 @@ export default function Home() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const saved = localStorage.getItem("meu_bolso_password");
 
-    if (saved && params.get("login") !== "1") {
-      setSavedPassword(saved);
-      setView("dashboard");
-      loadDashboardData();
-    } else if (params.get("login") === "1") {
+    // Sessão = cookie httpOnly. Nada mais de senha no localStorage.
+    fetch("/api/auth/session")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.authenticated && params.get("login") !== "1") {
+          setAuthenticated(true);
+          setView("dashboard");
+          loadDashboardData();
+        }
+      })
+      .catch(() => {});
+
+    if (params.get("login") === "1") {
       setView("login");
     }
 
@@ -223,10 +230,18 @@ export default function Home() {
 
   const finishWithPassword = (password: string) => {
     setGeneratedPassword(password);
-    localStorage.setItem("meu_bolso_password", password);
     setSavedPassword(password);
     setView("password");
-    loadDashboardData();
+  };
+
+  /** Troca o código de acesso por um cookie de sessão (servidor). */
+  const loginWithCode = async (code: string): Promise<boolean> => {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+    return res.ok;
   };
 
   const grantFromOrder = async (
@@ -324,61 +339,59 @@ export default function Home() {
     }
   };
 
-  const handleCopyPassword = () => {
+  const handleCopyPassword = async () => {
     if (!generatedPassword) return;
     navigator.clipboard.writeText(generatedPassword);
-    localStorage.setItem("meu_bolso_password", generatedPassword);
-    setSavedPassword(generatedPassword);
-    setView("dashboard");
-    loadDashboardData();
+    if (await loginWithCode(generatedPassword)) {
+      setAuthenticated(true);
+      setView("dashboard");
+      loadDashboardData();
+    }
   };
 
-  const handleAutoLogin = () => {
+  const handleAutoLogin = async () => {
     if (!generatedPassword) return;
-    localStorage.setItem("meu_bolso_password", generatedPassword);
-    setSavedPassword(generatedPassword);
-    setView("dashboard");
-    loadDashboardData();
+    if (await loginWithCode(generatedPassword)) {
+      setAuthenticated(true);
+      setView("dashboard");
+      loadDashboardData();
+    }
   };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError(null);
     try {
-      const adminRes = await fetch("/api/admin/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: loginPassword }),
-      });
-      const adminData = await adminRes.json();
-      if (adminData.isAdmin) {
-        localStorage.setItem("meu_bolso_password", loginPassword);
+      if (await loginWithCode(loginPassword)) {
+        setAuthenticated(true);
         setSavedPassword(loginPassword);
         setView("dashboard");
         loadDashboardData();
         return;
       }
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("generated_password", loginPassword)
-        .single();
-      if (error || !data) {
-        setLoginError("Senha incorreta. Tente novamente.");
+    } catch {}
+
+    // Admin (rota separada, também com cookie)
+    try {
+      const res = await fetch("/api/auth/admin-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: loginPassword }),
+      });
+      if (res.ok) {
+        setAuthenticated(true);
+        setView("dashboard");
+        loadDashboardData();
         return;
       }
-      localStorage.setItem("meu_bolso_password", loginPassword);
-      setSavedPassword(loginPassword);
-      setQuizProfile(data.quiz_profile ?? null);
-      setView("dashboard");
-      loadDashboardData();
-    } catch {
-      setLoginError("Senha incorreta. Tente novamente.");
-    }
+    } catch {}
+
+    setLoginError("Código inválido");
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("meu_bolso_password");
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    setAuthenticated(false);
     setSavedPassword(null);
     setView("landing");
     setDashboardData(null);
@@ -387,17 +400,31 @@ export default function Home() {
 
   const loadDashboardData = async () => {
     try {
-      const userId = savedPassword;
-      const [expensesRes, debtsRes, goalsRes] = await Promise.all([
-        supabase.from("expenses").select("*").eq("user_id", userId),
-        supabase.from("debts").select("*").eq("user_id", userId),
-        supabase.from("goals").select("*").eq("user_id", userId),
+      const [txRes, goalsRes] = await Promise.all([
+        fetch("/api/data/transactions").then((r) => (r.ok ? r.json() : { data: [] })),
+        fetch("/api/data/goals").then((r) => (r.ok ? r.json() : { data: [] })),
       ]);
-      setDashboardData({
-        expenses: expensesRes.data || [],
-        debts: debtsRes.data || [],
-        goals: goalsRes.data || [],
-      });
+
+      const tx = txRes.data || [];
+      const expenses = tx
+        .filter((t: any) => t.tipo === "exit")
+        .map((t: any) => ({
+          id: t.id,
+          description: t.descricao || "Gasto",
+          value: Number(t.valor_centavos) / 100,
+          category: t.categoria_id,
+          date: t.data,
+        }));
+
+      const goals = (goalsRes.data || []).map((g: any) => ({
+        id: g.id,
+        title: g.titulo,
+        target_value: Number(g.valor_alvo_centavos) / 100,
+        current_value: Number(g.valor_guardado_centavos) / 100,
+        due_date: g.prazo,
+      }));
+
+      setDashboardData({ expenses, debts: [], goals });
     } catch (err) {
       console.error("Erro ao carregar dashboard:", err);
     }
