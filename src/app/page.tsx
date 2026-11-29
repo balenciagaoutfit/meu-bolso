@@ -337,6 +337,23 @@ export default function Home() {
     setLoginError(null);
 
     try {
+      // 1) Verifica senha de admin (configurada na Vercel)
+      const adminRes = await fetch("/api/admin/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: loginPassword }),
+      });
+      const adminData = await adminRes.json();
+
+      if (adminData.isAdmin) {
+        localStorage.setItem("meu_bolso_password", loginPassword);
+        setSavedPassword(loginPassword);
+        setView("dashboard");
+        loadDashboardData();
+        return;
+      }
+
+      // 2) Verifica senha gerada no pagamento (Supabase)
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
