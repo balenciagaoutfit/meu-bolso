@@ -37,10 +37,7 @@ export async function POST(request: Request) {
       paymentMethod: "pix",
     });
   } catch (error: any) {
-    console.error("Erro ao criar cobrança Pix:", error);
-    return NextResponse.json(
-      { error: error?.message || "Falha ao criar cobrança Pix" },
-      { status: 400 }
-    );
+    console.error("[cakto:pix]", (error as Error).message);
+    return NextResponse.json({ error: "Falha ao criar cobrança Pix" }, { status: 400 });
   }
 }

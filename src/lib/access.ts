@@ -1,30 +1,23 @@
 /* ============================================================================
-   Geração de senha de acesso e persistência no Supabase
-   Usado por: rota /api/access/grant e webhook da CAKTO
+   Geração de acesso e liberação após pagamento aprovado (somente servidor).
+   - id interno uuid em mb_users
+   - código HMAC em mb_access_keys (nunca texto puro nas tabelas novas)
+   - payment_sessions mantido para idempotência/compatibilidade
    ============================================================================ */
 
 import { createClient } from "@supabase/supabase-js";
+import { generateAccessCode } from "@/lib/access-key";
+import { provisionAccess } from "@/lib/legacy-access";
 
-/** Cliente com service_role para gravar mesmo com RLS ligado (somente no servidor). */
+/** Cliente com service_role (somente servidor). NUNCA usar no browser. */
 export function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const serviceRoleKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceRoleKey) throw new Error("SUPABASE_SERVICE_ROLE_KEY não configurado");
 
   return createClient(url, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-}
-
-export function generatePassword(): string {
-  const chars =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-  let result = "";
-  for (let i = 0; i < 8; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
 }
 
 export type GrantResult = {
@@ -33,10 +26,7 @@ export type GrantResult = {
   alreadyGranted: boolean;
 };
 
-/**
- * Cria (ou recupera) a senha de acesso de um pedido pago.
- * Idempotente: usa orderId como chave, então reenvios do webhook não geram nova senha.
- */
+/** Cria (ou recupera) o acesso de um pedido pago. Idempotente por order_id. */
 export async function grantAccess(params: {
   orderId: string;
   callback?: string | null;
@@ -44,12 +34,13 @@ export async function grantAccess(params: {
 }): Promise<GrantResult> {
   const admin = getAdminClient();
 
-  // Já foi gerada senha para este pedido?
-  const { data: existing } = await admin
+  const { data: existing, error: lookupError } = await admin
     .from("payment_sessions")
     .select("password")
     .eq("order_id", params.orderId)
     .maybeSingle();
+
+  if (lookupError) throw lookupError;
 
   if (existing?.password) {
     return {
@@ -59,26 +50,21 @@ export async function grantAccess(params: {
     };
   }
 
-  const password = generatePassword();
+  const password = generateAccessCode();
 
-  // Perfil do usuário (sem email obrigatório)
-  await admin.from("profiles").upsert({
-    id: params.orderId,
-    email: null,
-    password_hash: null,
-    generated_password: password,
-    quiz_profile: params.quizProfile ?? null,
-    updated_at: new Date().toISOString(),
-  });
+  // Novo modelo: usuário interno + HMAC do código (sem texto puro).
+  const userId = await provisionAccess(password, params.orderId);
+  if (!userId) throw new Error("Falha ao criar usuário interno");
 
-  // Sessão de pagamento (link entre pedido, callback e senha)
-  await admin.from("payment_sessions").upsert({
+  // Legado: mantido até a validação do novo fluxo (ver entrega).
+  const { error: sessionError } = await admin.from("payment_sessions").upsert({
     order_id: params.orderId,
     callback: params.callback ?? null,
     password,
     status: "paid",
     updated_at: new Date().toISOString(),
   });
+  if (sessionError) throw sessionError;
 
   return {
     password,

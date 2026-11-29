@@ -49,10 +49,7 @@ export async function POST(request: Request) {
       paymentMethod: "credit_card",
     });
   } catch (error: any) {
-    console.error("Erro ao criar cobrança de cartão:", error);
-    return NextResponse.json(
-      { error: error?.message || "Falha ao processar cartão" },
-      { status: 400 }
-    );
+    console.error("[cakto:card]", (error as Error).message);
+    return NextResponse.json({ error: "Falha ao processar cartão" }, { status: 400 });
   }
 }
