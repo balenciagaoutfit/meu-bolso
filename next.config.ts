@@ -2,11 +2,11 @@ import type { NextConfig } from "next";
 
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cakto-sdk.pages.dev",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cakto-sdk.pages.dev https://*.cloudfront.net",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co https://api.cakto.com.br https://cakto-sdk.pages.dev",
+  "connect-src 'self' https://*.supabase.co https://api.cakto.com.br https://cakto-sdk.pages.dev https://*.jjysjnuego.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

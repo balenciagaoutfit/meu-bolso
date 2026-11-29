@@ -6,6 +6,7 @@
 
 drop function if exists public.mb_migrate_legacy(text);
 
+drop table if exists public.mb_meta;
 drop table if exists public.mb_settings;
 drop table if exists public.mb_goals;
 drop table if exists public.mb_transactions;

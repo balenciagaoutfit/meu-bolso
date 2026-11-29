@@ -34,19 +34,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Webhook não configurado" }, { status: 401 });
   }
 
-  const validByHeader = isValidSignature(
-    rawBody,
-    request.headers.get("x-cakto-timestamp"),
-    request.headers.get("x-cakto-signature"),
-    webhookSecret
-  );
+  // A Cakto envia X-Cakto-Timestamp e X-Cakto-Signature em TODA entrega.
+  // Sem assinatura válida, a requisição é rejeitada (sem fallback pelo corpo).
+  const timestamp = request.headers.get("x-cakto-timestamp");
+  const signature = request.headers.get("x-cakto-signature");
+  console.info("[cakto:webhook] headers de assinatura presentes", {
+    timestamp: Boolean(timestamp),
+    signature: Boolean(signature),
+  });
 
-  let validByBody = false;
-  try {
-    validByBody = safeTextCompare(String(JSON.parse(rawBody)?.secret ?? ""), webhookSecret);
-  } catch {}
-
-  if (!validByHeader && !validByBody) {
+  if (!isValidSignature(rawBody, timestamp, signature, webhookSecret)) {
     console.warn("[cakto:webhook] assinatura inválida");
     return NextResponse.json({ error: "Assinatura inválida" }, { status: 401 });
   }

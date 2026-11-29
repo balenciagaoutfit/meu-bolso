@@ -56,6 +56,16 @@ alter table public.mb_login_attempts enable row level security;
 create index if not exists mb_login_attempts_lookup on public.mb_login_attempts (ip, created_at);
 
 -- ----------------------------------------------------------------------------
+-- 3.1 Metadados internos (controle da migração; sem dados do usuário)
+-- ----------------------------------------------------------------------------
+create table if not exists public.mb_meta (
+  key text primary key,
+  value text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.mb_meta enable row level security;
+
+-- ----------------------------------------------------------------------------
 -- 4. Categorias
 -- ----------------------------------------------------------------------------
 create table if not exists public.mb_categories (

@@ -1,21 +1,26 @@
 /* ============================================================================
-   Proteções de transporte: CSRF (Origin/Host) e IP da Vercel.
+   Proteções de transporte: CSRF (Origin x Host da própria requisição) e IP.
+   Funciona em produção, preview e localhost sem depender de URL configurada.
    ============================================================================ */
 
-/** Em mutações, exige Origin igual ao domínio configurado (ou Host). */
+/**
+ * Em rotas que alteram dados, exige que o Origin seja exatamente a origem
+ * da própria requisição (scheme do proxy + header Host).
+ * Origin ausente ou diferente => rejeitado.
+ */
 export function assertSameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
-  if (!origin) return true; // chamadas sem Origin (ex.: curl) — a sessão ainda é exigida
+  const host = request.headers.get("host");
+  if (!origin || !host) return false;
 
-  let expected: string;
-  try {
-    expected = new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").origin;
-  } catch {
-    return false;
-  }
+  // A Vercel define x-forwarded-proto; em localhost usamos http.
+  const proto =
+    request.headers.get("x-forwarded-proto")?.split(",")[0].trim() || "http";
 
   try {
-    return new URL(origin).origin === expected;
+    const received = new URL(origin);
+    const expected = new URL(`${proto}://${host}`);
+    return received.origin === expected.origin;
   } catch {
     return false;
   }
