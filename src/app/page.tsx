@@ -496,130 +496,129 @@ function LandingPageView({
   onLogin: () => void;
 }) {
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans">
-      {/* Navbar */}
-      <nav className="flex items-center justify-between px-8 py-6 max-w-7xl mx-auto">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-[#10b981] flex items-center justify-center text-white text-sm font-bold">
-            <Wallet size={18} />
-          </div>
-          <span className="text-xl font-bold tracking-tight text-[#047857]">meubolso.</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onLogin}
-            className="text-sm text-[#047857] font-medium hover:underline"
-          >
+    <div className="min-h-screen bg-paper text-ink">
+      {/* Navbar — minimalista */}
+      <nav className="max-w-6xl mx-auto px-6 lg:px-8 h-24 flex items-center justify-between border-b border-line">
+        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="flex items-center gap-3 group">
+          <span className="w-9 h-9 rounded-full border border-ink/20 flex items-center justify-center group-hover:bg-ink group-hover:text-paper transition-colors">
+            <Wallet size={17} strokeWidth={1.5} />
+          </span>
+          <span className="font-display text-2xl tracking-tight">meubolso<span className="text-accent">.</span></span>
+        </button>
+        <div className="flex items-center gap-8">
+          <button onClick={onLogin} className="text-sm text-ink-soft hover:text-ink transition-colors">
             Entrar
           </button>
           <button
             onClick={handleSkipQuiz}
-            className="px-5 py-2.5 bg-[#047857] text-white text-sm font-medium rounded-md hover:bg-[#065f46] transition-colors"
+            className="text-sm px-5 py-2.5 rounded-full bg-ink text-paper hover:bg-accent transition-colors"
           >
             Criar conta
           </button>
         </div>
       </nav>
 
-      {/* Hero Section (topo da página - visível sem scroll) */}
-      <section className="relative px-8 py-20 max-w-7xl mx-auto min-h-[calc(100vh-88px)] flex items-center">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center w-full">
-          {/* Lado esquerdo - texto */}
-          <div className="space-y-6">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
-              Menos aperto. Mais possibilidades.
-            </span>
-            <h1 className="text-5xl lg:text-6xl font-bold leading-tight text-slate-900">
-              Um bolso organizado.<br />
+      {/* HERO — tipografia editorial, muito espaço */}
+      <section className="max-w-6xl mx-auto px-6 lg:px-8 pt-20 lg:pt-28 pb-24 lg:pb-32 min-h-[calc(100vh-96px)] flex items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-16 lg:gap-24 items-center w-full">
+          <div className="animate-rise">
+            <div className="flex items-center gap-4 mb-10">
+              <span className="h-px w-10 bg-accent" />
+              <span className="eyebrow">Menos aperto. Mais possibilidades.</span>
+            </div>
+            <h1 className="font-display text-6xl sm:text-7xl lg:text-[5.5rem] leading-[0.98] text-ink">
+              Um bolso<br />
+              <span className="italic text-accent">organizado.</span><br />
               Uma vida mais sua.
             </h1>
-            <p className="text-lg text-slate-600 leading-relaxed max-w-lg">
-              Controle seus gastos, entenda seu dinheiro e chegue mais perto dos
-              seus sonhos — no seu ritmo, sem planilha complicada.
+            <p className="mt-10 text-lg text-ink-soft leading-relaxed max-w-lg font-light">
+              Controle seus gastos, entenda seu dinheiro e chegue mais perto dos seus sonhos — no seu ritmo, sem planilha complicada.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="mt-12 flex flex-col sm:flex-row items-start gap-5">
               <button
                 onClick={handleSkipQuiz}
-                className="flex items-center justify-center gap-2 px-6 py-3 bg-[#047857] text-white text-sm font-medium rounded-md hover:bg-[#065f46] transition-colors"
+                className="group inline-flex items-center gap-4 px-7 py-4 rounded-full bg-accent text-white text-sm font-medium hover:bg-accent-hover transition-colors"
               >
-                Começar agora <ArrowRight size={18} />
+                Começar agora
+                <ArrowRight size={17} className="group-hover:translate-x-1 transition-transform" />
               </button>
               <button
                 onClick={onLogin}
-                className="px-6 py-3 bg-white text-slate-700 text-sm font-medium rounded-md border border-slate-200 hover:bg-slate-50 transition-colors"
+                className="text-sm text-ink-soft border-b border-line pb-1 hover:text-ink hover:border-ink transition-colors"
               >
                 Ir para meu painel
               </button>
             </div>
           </div>
 
-          {/* Lado direito - QUIZ (substitui o quadrado com porquinho) */}
-          <div className="bg-[#d1f2e4] rounded-3xl p-6 lg:p-10 shadow-sm min-h-[520px] flex items-center justify-center">
-            <QuizInline
-              currentQuestion={currentQuestion}
-              quizAnswers={quizAnswers}
-              quizCompleted={quizCompleted}
-              handleQuizAnswer={handleQuizAnswer}
-              handleSkipQuiz={handleSkipQuiz}
-            />
+          {/* Quiz em card de papel */}
+          <div className="animate-rise delay-2">
+            <div className="bg-white border border-line rounded-sm p-2 lg:p-3">
+              <div className="bg-paper-deep/50 rounded-sm p-6 lg:p-8 min-h-[540px] flex items-center justify-center">
+                <QuizInline
+                  currentQuestion={currentQuestion}
+                  quizAnswers={quizAnswers}
+                  quizCompleted={quizCompleted}
+                  handleQuizAnswer={handleQuizAnswer}
+                  handleSkipQuiz={handleSkipQuiz}
+                />
+              </div>
+            </div>
+            <p className="mt-5 text-xs text-ink-soft/70 text-center italic font-display text-lg">
+              “Aclare suas contas em 3 perguntas.”
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Seção abaixo - requer scroll */}
-      <section className="px-8 py-20 max-w-7xl mx-auto">
-        <h2 className="text-3xl font-bold text-slate-900 mb-16">
-          Tudo o que seu bolso precisa
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <FeatureCard
-            icon={<Wallet className="text-[#10b981]" />}
-            title="Seu mês na palma da mão"
-            description="Registre o que entra e o que sai em segundos e veja seu saldo sempre atualizado."
-          />
-          <FeatureCard
-            icon={<TargetIcon className="text-[#10b981]" />}
-            title="Sonhos com plano"
-            description="Crie metas para a viagem, a reserva ou o novo começo e acompanhe cada passo."
-          />
-          <FeatureCard
-            icon={<BarChart3 className="text-[#10b981]" />}
-            title="Relatórios sem mistério"
-            description="Descubra para onde vai seu dinheiro com gráficos claros por categoria."
-          />
-          <FeatureCard
-            icon={<Shield className="text-[#10b981]" />}
-            title="Só você vê seus dados"
-            description="Sua conta é individual e seus registros ficam protegidos."
-          />
+      {/* FEATURES — grade editorial numerada */}
+      <section className="border-t border-line">
+        <div className="max-w-6xl mx-auto px-6 lg:px-8 py-24 lg:py-32">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 mb-20">
+            <div>
+              <span className="eyebrow">O essencial, sem excesso</span>
+              <h2 className="font-display text-5xl lg:text-6xl mt-6 leading-tight">
+                Tudo o que seu<br /><span className="italic text-accent">bolso precisa.</span>
+              </h2>
+            </div>
+            <p className="text-ink-soft max-w-sm font-light leading-relaxed">
+              Quatro ferramentas simples para você entender, organizar e evoluir — sem planilha, sem complicação.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-line border border-line">
+            <FeatureCard index="01" icon={<Wallet size={20} strokeWidth={1.4} />} title="Seu mês na palma da mão" description="Registre o que entra e o que sai em segundos e veja seu saldo sempre atualizado." />
+            <FeatureCard index="02" icon={<TargetIcon size={20} strokeWidth={1.4} />} title="Sonhos com plano" description="Crie metas para a viagem, a reserva ou o novo começo e acompanhe cada passo." />
+            <FeatureCard index="03" icon={<BarChart3 size={20} strokeWidth={1.4} />} title="Relatórios sem mistério" description="Descubra para onde vai seu dinheiro com gráficos claros por categoria." />
+            <FeatureCard index="04" icon={<Shield size={20} strokeWidth={1.4} />} title="Só você vê seus dados" description="Sua conta é individual e seus registros ficam protegidos." />
+          </div>
         </div>
       </section>
 
-      {/* CTA Banner */}
-      <section className="px-8 py-16 max-w-7xl mx-auto">
-        <div className="bg-[#047857] rounded-2xl p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div>
-            <h3 className="text-2xl font-bold text-white mb-2">
-              Um pouco hoje. Mais liberdade amanhã.
+      {/* CTA — bloco de tinta */}
+      <section className="max-w-6xl mx-auto px-6 lg:px-8 pb-24 lg:pb-32">
+        <div className="bg-ink text-paper rounded-sm px-8 lg:px-16 py-16 lg:py-20 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-10">
+          <div className="max-w-xl">
+            <span className="eyebrow text-paper/50">O primeiro passo</span>
+            <h3 className="font-display text-4xl lg:text-5xl mt-6 leading-tight">
+              Um pouco hoje.<br /><span className="italic text-[#a7d8b9]">Mais liberdade amanhã.</span>
             </h3>
-            <p className="text-[#ccfbf1] text-sm">
-              Crie sua conta e dê o primeiro passo.
-            </p>
+            <p className="mt-6 text-paper/60 font-light">Crie sua conta e dê o primeiro passo.</p>
           </div>
           <button
             onClick={handleSkipQuiz}
-            className="px-6 py-3 bg-[#ccfbf1] text-[#047857] text-sm font-medium rounded-md hover:bg-[#a7f3d0] transition-colors"
+            className="shrink-0 inline-flex items-center gap-3 px-8 py-4 rounded-full bg-paper text-ink text-sm font-medium hover:bg-white transition-colors"
           >
-            Criar minha conta
+            Criar minha conta <ArrowRight size={17} />
           </button>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="px-8 py-12 max-w-7xl mx-auto flex justify-between items-center border-t border-slate-200">
-        <span className="text-xs text-slate-400">© 2026 Meu Bolso</span>
-        <span className="text-xs text-slate-400">Seu dinheiro. Suas escolhas.</span>
+      <footer className="border-t border-line">
+        <div className="max-w-6xl mx-auto px-6 lg:px-8 py-10 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <span className="font-display text-xl">meubolso<span className="text-accent">.</span></span>
+          <span className="text-xs text-ink-soft tracking-wide">© 2026 Meu Bolso · Seu dinheiro. Suas escolhas.</span>
+        </div>
       </footer>
     </div>
   );
@@ -645,11 +644,11 @@ function QuizInline({
   if (quizCompleted) {
     return (
       <div className="flex flex-col items-center justify-center text-center p-8">
-        <div className="w-16 h-16 rounded-full bg-[#10b981]/20 flex items-center justify-center text-[#10b981] mb-4">
-          <CheckCircle2 size={32} />
+        <div className="w-16 h-16 rounded-full border border-accent/30 flex items-center justify-center text-accent mb-6">
+          <CheckCircle2 size={28} strokeWidth={1.3} />
         </div>
-        <h3 className="text-xl font-bold text-slate-900 mb-2">Quiz concluído!</h3>
-        <p className="text-slate-600 text-sm max-w-xs mx-auto">
+        <h3 className="font-display text-3xl mb-3">Quiz concluído</h3>
+        <p className="text-ink-soft text-sm max-w-xs mx-auto font-light">
           Processando suas respostas… você será levado ao pagamento.
         </p>
       </div>
@@ -660,63 +659,65 @@ function QuizInline({
   const answered = quizAnswers[currentQuestion];
 
   return (
-    <div className="bg-white rounded-2xl p-6 lg:p-8 border border-slate-200 shadow-sm w-full max-w-md">
-      <div className="mb-6 text-center">
-        <h3 className="text-xl font-bold text-slate-900">Descubra seu perfil</h3>
-        <p className="text-xs text-slate-500 mt-1">Responda 3 perguntas rápidas</p>
+    <div className="w-full max-w-md">
+      <div className="flex items-baseline justify-between mb-3">
+        <span className="eyebrow">Descubra seu perfil</span>
+        <span className="font-display text-2xl text-ink/30">
+          0{currentQuestion + 1}<span className="text-base text-ink/20">/0{QUIZ_TOTAL_QUESTIONS}</span>
+        </span>
       </div>
-      <div className="mb-6">
-        <div className="flex justify-between text-xs text-[#64748b] mb-2 font-medium">
-          <span>Pergunta {currentQuestion + 1} de {QUIZ_TOTAL_QUESTIONS}</span>
-          <span>{Math.round(((currentQuestion + 1) / QUIZ_TOTAL_QUESTIONS) * 100)}%</span>
-        </div>
-        <div className="w-full h-1.5 bg-[#e2e8f0] rounded-full overflow-hidden">
-          <div
-            className="h-full bg-[#047857] transition-all duration-300"
-            style={{ width: `${((currentQuestion + 1) / QUIZ_TOTAL_QUESTIONS) * 100}%` }}
-          />
-        </div>
+      <div className="h-px w-full bg-line mb-10">
+        <div
+          className="h-px bg-accent transition-all duration-500"
+          style={{ width: `${((currentQuestion + 1) / QUIZ_TOTAL_QUESTIONS) * 100}%` }}
+        />
       </div>
 
-      <div className="mb-6">
-        <h3 className="text-lg font-bold text-slate-900 leading-tight">{question.question}</h3>
-      </div>
+      <h3 className="font-display text-3xl lg:text-4xl leading-tight mb-8">
+        {question.question}
+      </h3>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {question.options.map((opt) => {
           const isSelected = answered === opt.id;
           return (
             <button
               key={opt.id}
               onClick={() => handleQuizAnswer(opt.id)}
-              className={`w-full text-left px-5 py-4 rounded-lg border transition-all duration-200 flex items-center justify-between ${
+              className={`group w-full text-left px-5 py-4 rounded-sm border transition-all duration-200 flex items-center gap-4 ${
                 isSelected
-                  ? "bg-[#f0fdfa] border-[#10b981] text-[#047857] shadow-[0_0_15px_rgba(16,185,129,0.2)]"
-                  : "bg-white border-slate-200 text-slate-600 hover:border-[#047857] hover:text-[#047857] hover:bg-[#f0fdfa]"
+                  ? "border-accent bg-accent-pale"
+                  : "border-line bg-white hover:border-accent/50"
               }`}
             >
-              <span className="font-medium">{opt.text}</span>
-              {isSelected && <CheckCircle2 size={18} className="text-[#047857]" />}
+              <span className={`w-6 h-6 shrink-0 rounded-full border flex items-center justify-center transition-colors ${
+                isSelected ? "border-accent bg-accent text-white" : "border-line group-hover:border-accent/50"
+              }`}>
+                {isSelected && <CheckCircle2 size={13} />}
+              </span>
+              <span className={`text-sm leading-snug ${isSelected ? "text-ink" : "text-ink-soft"}`}>
+                {opt.text}
+              </span>
             </button>
           );
         })}
       </div>
 
-      <div className="mt-6 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="mt-10 pt-6 border-t border-line flex items-center justify-between gap-4">
         {answered && currentQuestion < QUIZ_TOTAL_QUESTIONS - 1 ? (
           <button
             onClick={() => handleQuizAnswer(answered)}
-            className="text-xs text-[#047857] font-medium hover:underline flex items-center gap-1"
+            className="text-xs text-accent font-medium inline-flex items-center gap-1 hover:gap-2 transition-all"
           >
             Próxima pergunta <ChevronRight size={14} />
           </button>
         ) : (
-          <span className="text-xs text-slate-400">Pule e vá direto ao pagamento</span>
+          <span className="text-xs text-ink-soft/60">Ou pule e vá direto ao pagamento</span>
         )}
         {handleSkipQuiz && (
           <button
             onClick={handleSkipQuiz}
-            className="px-4 py-2 bg-[#047857] text-white text-xs font-medium rounded-md hover:bg-[#065f46] transition-colors"
+            className="text-xs px-4 py-2.5 rounded-full border border-ink/20 text-ink hover:bg-ink hover:text-paper transition-colors"
           >
             Começar Agora
           </button>
@@ -731,21 +732,26 @@ function QuizInline({
    ============================================================================ */
 
 function FeatureCard({
+  index,
   icon,
   title,
   description,
 }: {
+  index: string;
   icon: React.ReactNode;
   title: string;
   description: string;
 }) {
   return (
-    <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
-      <div className="w-10 h-10 rounded-lg bg-[#f0fdfa] flex items-center justify-center text-[#10b981] mb-4">
-        {icon}
+    <div className="bg-paper p-8 lg:p-10 group hover:bg-white transition-colors duration-300 min-h-[280px] flex flex-col">
+      <div className="flex items-start justify-between mb-14">
+        <span className="text-accent/60">{icon}</span>
+        <span className="font-display text-2xl text-ink/20">{index}</span>
       </div>
-      <h4 className="text-base font-bold text-slate-900 mb-2">{title}</h4>
-      <p className="text-sm text-slate-600 leading-relaxed">{description}</p>
+      <div className="mt-auto">
+        <h4 className="font-display text-2xl leading-tight mb-4">{title}</h4>
+        <p className="text-sm text-ink-soft leading-relaxed font-light">{description}</p>
+      </div>
     </div>
   );
 }
@@ -849,16 +855,16 @@ function CheckoutView({
   ];
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col">
-      <header className="bg-white border-b border-slate-200 px-8 py-4">
+    <div className="min-h-screen bg-paper text-ink flex flex-col">
+      <header className="bg-white border-b border-line px-8 py-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#047857] flex items-center justify-center text-white text-sm font-bold">
+            <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-white text-sm font-bold">
               <Wallet size={18} />
             </div>
-            <span className="text-lg font-bold text-[#047857]">meubolso.</span>
+            <span className="font-display text-2xl text-ink">meubolso<span className="text-accent">.</span></span>
           </div>
-          <a href="/" className="text-sm text-[#047857] hover:underline">
+          <a href="/" className="text-sm text-accent hover:underline">
             ← Voltar
           </a>
         </div>
@@ -866,13 +872,13 @@ function CheckoutView({
 
       <main className="max-w-2xl mx-auto py-10 px-8 w-full">
         <div className="text-center mb-10">
-          <h1 className="text-3xl font-bold text-slate-900 mb-4">
-            Processar Pagamento
+          <h1 className="font-display text-4xl lg:text-5xl text-ink mb-4">
+            Processar pagamento
           </h1>
-          <p className="text-5xl font-extrabold text-[#047857] tracking-tight">
+          <p className="font-display italic text-6xl lg:text-7xl text-accent tracking-tight">
             {formatCurrency(value)}
           </p>
-          <p className="text-slate-600 mt-2">Pagamento único via CAKTO</p>
+          <p className="text-ink-soft mt-2">Pagamento único via CAKTO</p>
         </div>
 
         {error && (
@@ -883,15 +889,15 @@ function CheckoutView({
         )}
 
         {/* Abas de métodos */}
-        <div className="flex gap-2 mb-8 bg-white rounded-xl p-2 border border-slate-200 shadow-sm">
+        <div className="flex gap-2 mb-8 bg-white rounded-sm p-2 border border-line ">
           {methods.map((m) => (
             <button
               key={m.id}
               onClick={() => onSelectMethod(m.id)}
               className={`flex-1 py-3 px-3 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
                 paymentMethod === m.id
-                  ? "bg-[#047857] text-white shadow-sm"
-                  : "text-slate-600 hover:bg-[#f0fdfa]"
+                  ? "bg-accent text-white "
+                  : "text-ink-soft hover:bg-accent-pale"
               }`}
             >
               <span className="mr-1">{m.icon}</span> {m.label}
@@ -899,14 +905,14 @@ function CheckoutView({
           ))}
         </div>
 
-        <div className="bg-white rounded-2xl p-8 lg:p-10 border border-slate-200 shadow-sm">
+        <div className="bg-white rounded-sm p-8 lg:p-10 border border-line ">
           {/* Dados opcionais do cliente */}
           <details className="mb-8 group">
-            <summary className="cursor-pointer text-sm font-medium text-[#047857] list-none flex items-center justify-between">
+            <summary className="cursor-pointer text-sm font-medium text-accent list-none flex items-center justify-between">
               Seus dados (opcional)
-              <span className="text-xs text-slate-400 group-open:hidden">Preencher</span>
+              <span className="text-xs text-ink-soft/60 group-open:hidden">Preencher</span>
             </summary>
-            <p className="text-xs text-slate-400 mt-2 mb-4">
+            <p className="text-xs text-ink-soft/60 mt-2 mb-4">
               Nada é obrigatório. Se deixar em branco, geramos os dados automaticamente.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
@@ -914,25 +920,25 @@ function CheckoutView({
                 placeholder="Nome (opcional)"
                 value={customerInfo.name}
                 onChange={(e) => onCustomerChange({ ...customerInfo, name: e.target.value })}
-                className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                className="px-4 py-3 rounded-lg bg-paper border border-line text-sm focus:outline-none focus:border-[#047857]"
               />
               <input
                 placeholder="E-mail (opcional)"
                 value={customerInfo.email}
                 onChange={(e) => onCustomerChange({ ...customerInfo, email: e.target.value })}
-                className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                className="px-4 py-3 rounded-lg bg-paper border border-line text-sm focus:outline-none focus:border-[#047857]"
               />
               <input
                 placeholder="CPF (opcional)"
                 value={customerInfo.docNumber}
                 onChange={(e) => onCustomerChange({ ...customerInfo, docNumber: e.target.value })}
-                className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                className="px-4 py-3 rounded-lg bg-paper border border-line text-sm focus:outline-none focus:border-[#047857]"
               />
               <input
                 placeholder="Telefone (opcional)"
                 value={customerInfo.phone}
                 onChange={(e) => onCustomerChange({ ...customerInfo, phone: e.target.value })}
-                className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                className="px-4 py-3 rounded-lg bg-paper border border-line text-sm focus:outline-none focus:border-[#047857]"
               />
             </div>
           </details>
@@ -940,16 +946,16 @@ function CheckoutView({
           {/* PIX */}
           {paymentMethod === "pix" && (
             <div>
-              <h3 className="text-lg font-bold text-slate-900 mb-2 flex items-center gap-2">
+              <h3 className="text-lg font-bold text-ink mb-2 flex items-center gap-2">
                 ⚡ Pagar com Pix
               </h3>
-              <p className="text-sm text-slate-600 mb-6">
+              <p className="text-sm text-ink-soft mb-6">
                 Geramos um QR Code. Escaneie no app do seu banco ou copie o código.
               </p>
 
               {pixData ? (
                 <div className="text-center">
-                  <div className="inline-block p-4 bg-white border border-slate-200 rounded-xl mb-4">
+                  <div className="inline-block p-4 bg-white border border-line rounded-sm mb-4">
                     {pixData.qrCode ? (
                       <QRCodeSVG
                         value={pixData.qrCode}
@@ -964,17 +970,17 @@ function CheckoutView({
                       </div>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500 mb-3 break-all px-4">
+                  <p className="text-xs text-ink-soft mb-3 break-all px-4">
                     {pixData.qrCode}
                   </p>
                   <button
                     onClick={() => navigator.clipboard.writeText(pixData.qrCode)}
-                    className="px-5 py-2.5 rounded-lg border border-[#047857] text-[#047857] text-sm font-medium hover:bg-[#f0fdfa]"
+                    className="px-5 py-2.5 rounded-lg border border-[#047857] text-accent text-sm font-medium hover:bg-accent-pale"
                   >
                     Copiar código Pix
                   </button>
-                  <div className="mt-6 flex items-center justify-center gap-2 text-sm text-[#047857]">
-                    <span className="w-2 h-2 bg-[#047857] rounded-full animate-pulse" />
+                  <div className="mt-6 flex items-center justify-center gap-2 text-sm text-accent">
+                    <span className="w-2 h-2 bg-accent rounded-full animate-pulse" />
                     Aguardando pagamento…
                   </div>
                 </div>
@@ -982,7 +988,7 @@ function CheckoutView({
                 <button
                   onClick={onPixPayment}
                   disabled={isProcessing}
-                  className="w-full py-4 rounded-xl bg-[#047857] hover:bg-[#065f46] disabled:opacity-60 text-white font-bold transition-colors shadow-lg shadow-[#047857]/20"
+                  className="w-full py-4 rounded-sm bg-accent hover:bg-accent-hover disabled:opacity-60 text-white font-bold transition-colors shadow-lg shadow-[#047857]/20"
                 >
                   {isProcessing ? "Gerando Pix…" : `Gerar Pix — ${formatCurrency(value)}`}
                 </button>
@@ -993,10 +999,10 @@ function CheckoutView({
           {/* CARTÃO */}
           {paymentMethod === "card" && (
             <div>
-              <h3 className="text-lg font-bold text-slate-900 mb-2 flex items-center gap-2">
+              <h3 className="text-lg font-bold text-ink mb-2 flex items-center gap-2">
                 💳 Cartão de crédito
               </h3>
-              <p className="text-sm text-slate-600 mb-6">
+              <p className="text-sm text-ink-soft mb-6">
                 Seus dados são tokenizados pelo SDK da CAKTO e nunca trafegam pelo nosso servidor.
               </p>
 
@@ -1005,14 +1011,14 @@ function CheckoutView({
                   placeholder="Nome impresso no cartão"
                   value={card.holderName}
                   onChange={(e) => setCard({ ...card, holderName: e.target.value })}
-                  className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                  className="w-full px-4 py-3 rounded-lg bg-paper border border-line text-sm focus:outline-none focus:border-[#047857]"
                 />
                 <input
                   placeholder="Número do cartão"
                   inputMode="numeric"
                   value={card.cardNumber}
                   onChange={(e) => setCard({ ...card, cardNumber: e.target.value })}
-                  className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                  className="w-full px-4 py-3 rounded-lg bg-paper border border-line text-sm focus:outline-none focus:border-[#047857]"
                 />
                 <div className="grid grid-cols-3 gap-3">
                   <input
@@ -1021,7 +1027,7 @@ function CheckoutView({
                     maxLength={2}
                     value={card.expMonth}
                     onChange={(e) => setCard({ ...card, expMonth: e.target.value })}
-                    className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                    className="px-4 py-3 rounded-lg bg-paper border border-line text-sm focus:outline-none focus:border-[#047857]"
                   />
                   <input
                     placeholder="Ano"
@@ -1029,7 +1035,7 @@ function CheckoutView({
                     maxLength={4}
                     value={card.expYear}
                     onChange={(e) => setCard({ ...card, expYear: e.target.value })}
-                    className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                    className="px-4 py-3 rounded-lg bg-paper border border-line text-sm focus:outline-none focus:border-[#047857]"
                   />
                   <input
                     placeholder="CVV"
@@ -1037,15 +1043,15 @@ function CheckoutView({
                     maxLength={4}
                     value={card.cvv}
                     onChange={(e) => setCard({ ...card, cvv: e.target.value })}
-                    className="px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                    className="px-4 py-3 rounded-lg bg-paper border border-line text-sm focus:outline-none focus:border-[#047857]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-500 mb-2">Parcelas</label>
+                  <label className="block text-xs text-ink-soft mb-2">Parcelas</label>
                   <select
                     value={installments}
                     onChange={(e) => onInstallmentsChange(Number(e.target.value))}
-                    className="w-full px-4 py-3 rounded-lg bg-[#f8fafc] border border-slate-200 text-sm focus:outline-none focus:border-[#047857]"
+                    className="w-full px-4 py-3 rounded-lg bg-paper border border-line text-sm focus:outline-none focus:border-[#047857]"
                   >
                     {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
                       <option key={n} value={n}>
@@ -1063,7 +1069,7 @@ function CheckoutView({
               <button
                 onClick={handleCardSubmit}
                 disabled={isProcessing}
-                className="w-full mt-8 py-4 rounded-xl bg-[#047857] hover:bg-[#065f46] disabled:opacity-60 text-white font-bold transition-colors shadow-lg shadow-[#047857]/20 flex items-center justify-center gap-2"
+                className="w-full mt-8 py-4 rounded-sm bg-accent hover:bg-accent-hover disabled:opacity-60 text-white font-bold transition-colors shadow-lg shadow-[#047857]/20 flex items-center justify-center gap-2"
               >
                 {isProcessing ? (
                   <>
@@ -1083,12 +1089,12 @@ function CheckoutView({
             </div>
           )}
 
-          <div className="mt-8 text-center text-xs text-slate-400">
+          <div className="mt-8 text-center text-xs text-ink-soft/60">
             Pagamento processado de forma segura pela CAKTO. Sem cobranças adicionais.
           </div>
         </div>
 
-        <div className="mt-10 text-center text-xs text-slate-400">
+        <div className="mt-10 text-center text-xs text-ink-soft/60">
           Valor fixo: {formatCurrency(value)} • Pagamento único • Acesso imediato após aprovação
         </div>
       </main>
@@ -1110,39 +1116,39 @@ function PasswordView({
   onLogin: () => void;
 }) {
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex items-center justify-center p-8">
-      <div className="max-w-md w-full bg-white rounded-2xl p-8 lg:p-12 border border-slate-200 shadow-sm text-center">
+    <div className="min-h-screen bg-paper text-ink flex items-center justify-center p-8">
+      <div className="max-w-md w-full bg-white rounded-sm p-8 lg:p-12 border border-line  text-center">
         <div className="w-16 h-16 rounded-full bg-[#10b981]/20 flex items-center justify-center text-[#10b981] mx-auto mb-6">
           <CheckCircle2 size={40} />
         </div>
 
-        <h2 className="text-2xl font-bold text-slate-900 mb-2">Pagamento Aprovado ✅</h2>
-        <p className="text-slate-600 text-sm mb-8">
+        <h2 className="font-display text-4xl text-ink mb-2">Pagamento aprovado</h2>
+        <p className="text-ink-soft text-sm mb-8">
           Sua senha de acesso foi gerada com sucesso.
         </p>
 
         <div className="mb-8">
-          <p className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-3">
+          <p className="text-xs font-medium text-ink-soft/60 uppercase tracking-wider mb-3">
             Sua senha de login
           </p>
-          <div className="flex items-center justify-between px-4 py-4 rounded-lg bg-[#f8fafc] border border-slate-200">
-            <span className="text-2xl font-bold text-slate-900 letter-wider">{password}</span>
+          <div className="flex items-center justify-between px-4 py-4 rounded-lg bg-paper border border-line">
+            <span className="text-2xl font-bold text-ink letter-wider">{password}</span>
             <button
               onClick={onCopy}
-              className="text-[#047857] text-sm font-medium hover:text-[#065f46] transition-colors"
+              className="text-accent text-sm font-medium hover:text-[#065f46] transition-colors"
             >
               Copiar
             </button>
           </div>
         </div>
 
-        <p className="text-sm text-slate-600 mb-8">
+        <p className="text-sm text-ink-soft mb-8">
           Guarde esta senha. Ela será seu único login para acessar o Meu Bolso.
         </p>
 
         <button
           onClick={onLogin}
-          className="w-full py-4 px-6 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white font-bold text-lg transition-colors shadow-lg shadow-[#047857]/20"
+          className="w-full py-4 px-6 rounded-sm bg-accent hover:bg-accent-hover text-white font-bold text-lg transition-colors shadow-lg shadow-[#047857]/20"
         >
           Entrar na Minha Conta
         </button>
@@ -1169,17 +1175,17 @@ function LoginView({
   onPasswordChange: (value: string) => void;
 }) {
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex items-center justify-center p-8">
-      <div className="max-w-md w-full bg-white rounded-2xl p-8 lg:p-12 border border-slate-200 shadow-sm">
+    <div className="min-h-screen bg-paper text-ink flex items-center justify-center p-8">
+      <div className="max-w-md w-full bg-white rounded-sm p-8 lg:p-12 border border-line ">
         <div className="flex items-center gap-2 mb-8">
-          <div className="w-8 h-8 rounded-full bg-[#047857] flex items-center justify-center text-white text-sm font-bold">
+          <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-white text-sm font-bold">
             <Wallet size={18} />
           </div>
-          <span className="text-xl font-bold text-[#047857]">meubolso.</span>
+          <span className="text-xl font-bold text-accent">meubolso.</span>
         </div>
 
-        <h2 className="text-2xl font-bold text-slate-900 mb-2">Entrar na Minha Conta</h2>
-        <p className="text-slate-600 text-sm mb-8">
+        <h2 className="font-display text-4xl text-ink mb-2">Entrar na minha conta</h2>
+        <p className="text-ink-soft text-sm mb-8">
           Digite sua senha de acesso gerada no pagamento.
         </p>
 
@@ -1192,7 +1198,7 @@ function LoginView({
 
         <form onSubmit={onLogin} className="space-y-5">
           <div>
-            <label className="block text-xs font-medium text-slate-500 mb-2 uppercase tracking-wider">
+            <label className="block text-xs font-medium text-ink-soft mb-2 uppercase tracking-wider">
               Senha de acesso
             </label>
             <input
@@ -1200,24 +1206,24 @@ function LoginView({
               placeholder="A7B3C4D5"
               value={password}
               onChange={(e) => onPasswordChange(e.target.value)}
-              className="w-full px-4 py-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-slate-900 text-lg focus:outline-none focus:border-[#047857] transition-colors"
+              className="w-full px-4 py-4 rounded-lg bg-paper border border-line text-ink text-lg focus:outline-none focus:border-[#047857] transition-colors"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full py-4 px-6 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white font-bold text-lg transition-colors shadow-lg shadow-[#047857]/20"
+            className="w-full py-4 px-6 rounded-sm bg-accent hover:bg-accent-hover text-white font-bold text-lg transition-colors shadow-lg shadow-[#047857]/20"
           >
             Entrar na Minha Conta
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-slate-200 text-center">
-          <p className="text-sm text-slate-600 mb-3">
+        <div className="mt-8 pt-6 border-t border-line text-center">
+          <p className="text-sm text-ink-soft mb-3">
             Não tem uma senha?{" "}
             <button
               onClick={onReset}
-              className="text-[#047857] font-medium hover:underline"
+              className="text-accent font-medium hover:underline"
             >
               Voltar ao início e gerar uma
             </button>
@@ -1258,23 +1264,23 @@ function DashboardView({
   onAddGoal: () => void;
 }) {
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
+    <div className="min-h-screen bg-paper text-ink">
+      <header className="bg-white border-b border-line sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#047857] flex items-center justify-center text-white text-sm font-bold">
+            <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-white text-sm font-bold">
               <Wallet size={18} />
             </div>
-            <span className="text-lg font-bold text-[#047857]">meubolso.</span>
+            <span className="font-display text-2xl text-ink">meubolso<span className="text-accent">.</span></span>
           </div>
 
           <div className="flex items-center gap-4">
-            <span className="text-sm text-slate-600 hidden sm:block">
+            <span className="text-sm text-ink-soft hidden sm:block">
               Bem-vindo, {profile ?? "Usuário"}
             </span>
             <button
               onClick={onLogout}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 text-sm text-slate-600 hover:text-[#047857] hover:border-[#047857] transition-colors"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-line text-sm text-ink-soft hover:text-accent hover:border-[#047857] transition-colors"
             >
               <LogOut size={18} />
               <span className="hidden sm:inline">Sair</span>
@@ -1285,42 +1291,42 @@ function DashboardView({
 
       <main className="max-w-7xl mx-auto px-8 py-12">
         <div className="mb-12">
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">
-            Olá, {profile ? `perfil ${profile}` : "usuário"}!
+          <h1 className="font-display text-5xl text-ink mb-3">
+            Olá, <span className="italic text-accent">{profile ? profile : "usuário"}</span>.
           </h1>
-          <p className="text-slate-600">
+          <p className="text-ink-soft">
             Aqui está o resumo das suas finanças. Controle seus gastos, dívidas e metas em um só lugar.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-          <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+          <div className="bg-white rounded-sm p-6 border border-line ">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Saldo Disponível</p>
-                <p className="text-2xl font-bold text-slate-900 mt-1">R$ 0,00</p>
+                <p className="text-xs font-medium text-ink-soft/60 uppercase tracking-wider">Saldo Disponível</p>
+                <p className="text-2xl font-bold text-ink mt-1">R$ 0,00</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-[#10b981]/20 flex items-center justify-center text-[#10b981]">
                 <DollarSign size={24} />
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+          <div className="bg-white rounded-sm p-6 border border-line ">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Gastos do Mês</p>
-                <p className="text-2xl font-bold text-slate-900 mt-1">{formatCurrency(totalExpenses)}</p>
+                <p className="text-xs font-medium text-ink-soft/60 uppercase tracking-wider">Gastos do Mês</p>
+                <p className="text-2xl font-bold text-ink mt-1">{formatCurrency(totalExpenses)}</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-[#ef4444]/20 flex items-center justify-center text-[#ef4444]">
                 <BarChart3 size={24} />
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+          <div className="bg-white rounded-sm p-6 border border-line ">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Dívidas Ativas</p>
-                <p className="text-2xl font-bold text-slate-900 mt-1">{formatCurrency(totalDebts)}</p>
+                <p className="text-xs font-medium text-ink-soft/60 uppercase tracking-wider">Dívidas Ativas</p>
+                <p className="text-2xl font-bold text-ink mt-1">{formatCurrency(totalDebts)}</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-[#f59e0b]/20 flex items-center justify-center text-[#f59e0b]">
                 <CreditCard size={24} />
@@ -1330,28 +1336,28 @@ function DashboardView({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">
-          <div className="lg:col-span-2 bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+          <div className="lg:col-span-2 bg-white rounded-sm p-6 border border-line ">
             <div className="flex items-center justify-between mb-8">
-              <h3 className="text-lg font-bold text-slate-900">Gastos do Mês</h3>
+              <h3 className="text-lg font-bold text-ink">Gastos do Mês</h3>
               <button
                 onClick={onAddExpense}
-                className="flex items-center gap-2 px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-xs text-white font-medium rounded-md"
+                className="flex items-center gap-2 px-4 py-2 bg-accent hover:bg-accent-hover text-xs text-white font-medium rounded-md"
               >
                 <Plus size={16} /> Adicionar Despesa
               </button>
             </div>
-            <div className="h-80 bg-[#f8fafc] rounded-lg border border-slate-200 p-4">
-              <div className="flex items-center justify-center h-full text-slate-400 text-sm">
+            <div className="h-80 bg-paper rounded-lg border border-line p-4">
+              <div className="flex items-center justify-center h-full text-ink-soft/60 text-sm">
                 Gráfico de gastos mensais (BarChart3) - dados serão exibidos aqui após adicionar despesas
               </div>
             </div>
             <div className="mt-8 space-y-4">
-              <h4 className="text-sm font-medium text-slate-400 uppercase tracking-wider">Últimas Despesas</h4>
+              <h4 className="text-sm font-medium text-ink-soft/60 uppercase tracking-wider">Últimas Despesas</h4>
               {expenses.length > 0 ? (
                 expenses.slice(0, 5).map((e) => (
                   <div key={e.id} className="flex items-center justify-between py-4 border-b border-slate-100 text-sm last:border-0">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-[#f1f5f9] flex items-center justify-center text-xs text-slate-400">
+                      <div className="w-8 h-8 rounded-full bg-[#f1f5f9] flex items-center justify-center text-xs text-ink-soft/60">
                         {e.category?.[0]?.toUpperCase() ?? "?"}
                       </div>
                       <span className="text-slate-700">{e.description}</span>
@@ -1360,17 +1366,17 @@ function DashboardView({
                   </div>
                 ))
               ) : (
-                <p className="text-slate-500 text-sm text-center py-8">Nenhuma despesa cadastrada</p>
+                <p className="text-ink-soft text-sm text-center py-8">Nenhuma despesa cadastrada</p>
               )}
             </div>
           </div>
 
-          <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+          <div className="bg-white rounded-sm p-6 border border-line ">
             <div className="flex items-center justify-between mb-8">
-              <h3 className="text-lg font-bold text-slate-900">Dívidas</h3>
+              <h3 className="text-lg font-bold text-ink">Dívidas</h3>
               <button
                 onClick={onAddDebt}
-                className="flex items-center gap-2 px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-xs text-white font-medium rounded-md"
+                className="flex items-center gap-2 px-4 py-2 bg-accent hover:bg-accent-hover text-xs text-white font-medium rounded-md"
               >
                 <Plus size={16} /> Registrar Dívida
               </button>
@@ -1385,24 +1391,24 @@ function DashboardView({
                   <div key={d.id} className="py-4 border-b border-slate-100 text-sm last:border-0">
                     <div className="flex justify-between mb-1">
                       <span className="text-slate-700">{d.name}</span>
-                      <span className="text-slate-400">{d.due_date}</span>
+                      <span className="text-ink-soft/60">{d.due_date}</span>
                     </div>
                     <span className="text-[#ef4444] font-medium">{formatCurrency(d.total_value)}</span>
                   </div>
                 ))
               ) : (
-                <p className="text-slate-500 text-sm text-center py-8">Nenhuma dívida cadastrada</p>
+                <p className="text-ink-soft text-sm text-center py-8">Nenhuma dívida cadastrada</p>
               )}
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm mb-12">
+        <div className="bg-white rounded-sm p-6 border border-line  mb-12">
           <div className="flex items-center justify-between mb-8">
-            <h3 className="text-lg font-bold text-slate-900">Metas e Poupança</h3>
+            <h3 className="text-lg font-bold text-ink">Metas e Poupança</h3>
             <button
               onClick={onAddGoal}
-              className="flex items-center gap-2 px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-xs text-white font-medium rounded-md"
+              className="flex items-center gap-2 px-4 py-2 bg-accent hover:bg-accent-hover text-xs text-white font-medium rounded-md"
             >
               <Plus size={16} /> Nova Meta
             </button>
@@ -1415,11 +1421,11 @@ function DashboardView({
                   <div key={g.id} className="space-y-3">
                     <div className="flex justify-between text-sm">
                       <span className="text-slate-700">{g.title}</span>
-                      <span className="text-slate-500">{formatCurrency(g.current_value)} / {formatCurrency(g.target_value)}</span>
+                      <span className="text-ink-soft">{formatCurrency(g.current_value)} / {formatCurrency(g.target_value)}</span>
                     </div>
                     <div className="w-full h-2 bg-[#e2e8f0] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#047857] transition-all duration-500"
+                        className="h-full bg-accent transition-all duration-500"
                         style={{ width: `${progress}%` }}
                       />
                     </div>
@@ -1433,7 +1439,7 @@ function DashboardView({
                 );
               })
             ) : (
-              <p className="text-slate-500 text-sm text-center py-12">
+              <p className="text-ink-soft text-sm text-center py-12">
                 Nenhuma meta cadastrada. Crie sua primeira meta de economia!
               </p>
             )}
@@ -1441,25 +1447,25 @@ function DashboardView({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
-            <h3 className="text-lg font-bold text-slate-900 mb-6">Ingressos vs Egressos</h3>
-            <div className="h-64 bg-[#f8fafc] rounded-lg border border-slate-200 flex items-center justify-center text-slate-400 text-sm">
+          <div className="bg-white rounded-sm p-6 border border-line ">
+            <h3 className="text-lg font-bold text-ink mb-6">Ingressos vs Egressos</h3>
+            <div className="h-64 bg-paper rounded-lg border border-line flex items-center justify-center text-ink-soft/60 text-sm">
               Gráfico de pizza: onde seu dinheiro está indo
             </div>
           </div>
-          <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
-            <h3 className="text-lg font-bold text-slate-900 mb-6">Resumo</h3>
+          <div className="bg-white rounded-sm p-6 border border-line ">
+            <h3 className="text-lg font-bold text-ink mb-6">Resumo</h3>
             <div className="space-y-4">
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500">Gastos este mês</span>
+                <span className="text-ink-soft">Gastos este mês</span>
                 <span className="text-slate-700">{formatCurrency(totalExpenses)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500">Dívidas ativas</span>
+                <span className="text-ink-soft">Dívidas ativas</span>
                 <span className="text-slate-700">{debts.length} itens</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500">Metas em andamento</span>
+                <span className="text-ink-soft">Metas em andamento</span>
                 <span className="text-slate-700">{goals.length} itens</span>
               </div>
             </div>
