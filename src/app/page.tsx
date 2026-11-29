@@ -448,7 +448,15 @@ export default function Home() {
   }
 
   if (view === "login") {
-    return <LoginView onLogin={handleLogin} error={loginError} onReset={() => setView("landing")} />;
+    return (
+      <LoginView
+        onLogin={handleLogin}
+        error={loginError}
+        onReset={() => setView("landing")}
+        password={loginPassword}
+        onPasswordChange={setLoginPassword}
+      />
+    );
   }
 
   return (
@@ -1151,10 +1159,14 @@ function LoginView({
   onLogin,
   error,
   onReset,
+  password,
+  onPasswordChange,
 }: {
   onLogin: (e: React.FormEvent) => void;
   error: string | null;
   onReset: () => void;
+  password: string;
+  onPasswordChange: (value: string) => void;
 }) {
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex items-center justify-center p-8">
@@ -1186,6 +1198,8 @@ function LoginView({
             <input
               type="password"
               placeholder="A7B3C4D5"
+              value={password}
+              onChange={(e) => onPasswordChange(e.target.value)}
               className="w-full px-4 py-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-slate-900 text-lg focus:outline-none focus:border-[#047857] transition-colors"
             />
           </div>
