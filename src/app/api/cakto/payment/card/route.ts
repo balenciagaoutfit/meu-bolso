@@ -11,6 +11,7 @@ export async function POST(request: Request) {
       installments?: number;
       customer?: CustomerInput;
       callback?: string;
+      affiliateShortId?: string;
     };
 
     if (!body.cardToken) {
@@ -30,9 +31,14 @@ export async function POST(request: Request) {
         body.antifraudReference || `mb_${uuid()}`,
     };
 
-    if (body.callback) {
-      payload.metadata = { sck: body.callback };
-    }
+    const affiliate = body.affiliateShortId?.trim();
+    payload.metadata = {
+      ...(body.callback ? { callback_token: body.callback } : {}),
+      ...(affiliate ? { sck: affiliate } : {}),
+    };
+
+    // Código de afiliado da URL (comissões das influenciadoras)
+    if (affiliate) payload.affiliateShortId = affiliate;
 
     const result = await caktoFetch<any>("/public_api/payments/", {
       method: "POST",

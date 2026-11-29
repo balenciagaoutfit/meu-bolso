@@ -1,109 +1,130 @@
 @import "tailwindcss";
 
 /* ============================================================================
-   MEU BOLSO — DESIGN SYSTEM "EDITORIAL"
-   Papel quente, tinta profunda, verde refinado. Muito espaço, linhas finas.
+   MEU BOLSO — DESIGN SYSTEM "PLAYFUL + PREMIUM"
+   Duolingo (botões gordinhos, quiz, comemoração) + Phantom (suavidade, espaço)
    ============================================================================ */
 
 :root {
-  --paper: #f7f7f3;
-  --paper-deep: #efefe9;
-  --ink: #14211a;
-  --ink-soft: #5c6b61;
-  --accent: #175c3f;
-  --accent-hover: #0f4630;
-  --accent-pale: #e7efe8;
-  --line: #e0e5dd;
+  --green: #067a57;
+  --green-hover: #056b4c;
+  --green-deep: #04523a;
+  --green-light: #d1f2e4;
+  --lime: #b8f25b;
+  --dark: #0b1f1a;
+  --bg: #f8fafb;
+  --text: #0f172a;
+  --text-2: #475569;
   --white: #ffffff;
+  --line: #e2e8f0;
 }
 
 @theme inline {
-  --color-paper: var(--paper);
-  --color-paper-deep: var(--paper-deep);
-  --color-ink: var(--ink);
-  --color-ink-soft: var(--ink-soft);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-pale: var(--accent-pale);
+  --color-brand: var(--green);
+  --color-brand-hover: var(--green-hover);
+  --color-brand-deep: var(--green-deep);
+  --color-mint: var(--green-light);
+  --color-lime: var(--lime);
+  --color-dark: var(--dark);
+  --color-canvas: var(--bg);
+  --color-ink: var(--text);
+  --color-muted: var(--text-2);
   --color-line: var(--line);
-  --font-sans: var(--font-geist-sans);
-  --font-serif: var(--font-instrument-serif);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-dm-sans);
+  --font-display: var(--font-nunito);
 }
 
-* {
-  border-color: var(--line);
-}
+* { border-color: var(--line); }
 
-html {
-  scroll-behavior: smooth;
-}
+html { scroll-behavior: smooth; }
 
 body {
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-dm-sans), Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Seleção de texto */
-::selection {
-  background: var(--accent);
+::selection { background: var(--lime); color: var(--dark); }
+
+/* --- Botão 3D gordinho (Duolingo) --- */
+.btn-3d {
+  background: var(--green);
   color: #fff;
+  border-radius: 16px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--green-deep);
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+}
+.btn-3d:hover { background: var(--green-hover); }
+.btn-3d:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--green-deep);
+}
+.btn-3d:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: 0 4px 0 var(--green-deep); }
+
+.btn-lime {
+  background: var(--lime);
+  color: var(--dark);
+  border-radius: 16px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 #8cc83f;
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+.btn-lime:hover { filter: brightness(1.03); }
+.btn-lime:active { transform: translateY(4px); box-shadow: 0 0 0 #8cc83f; }
+
+/* --- Superfícies suaves (Phantom) --- */
+.soft-card {
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: 0 18px 50px -20px rgba(11, 31, 26, 0.18), 0 2px 8px rgba(11, 31, 26, 0.04);
 }
 
-/* Scrollbar discreta */
-::-webkit-scrollbar {
-  width: 10px;
+.input-soft {
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  color: var(--text);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-::-webkit-scrollbar-track {
-  background: var(--paper);
-}
-::-webkit-scrollbar-thumb {
-  background: #cfd7cd;
-  border-radius: 99px;
-  border: 3px solid var(--paper);
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #b8c4b8;
+.input-soft:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 4px rgba(6, 122, 87, 0.12);
 }
 
-/* Utilitários do design system */
-.font-display {
-  font-family: var(--font-instrument-serif), Georgia, serif;
-  font-weight: 400;
-  letter-spacing: -0.02em;
+/* --- Títulos --- */
+.display {
+  font-family: var(--font-nunito), Arial, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--dark);
 }
 
-.eyebrow {
-  font-size: 0.6875rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  font-weight: 500;
-  color: var(--accent);
+/* --- Confete leve --- */
+@keyframes confetti-fall {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translate3d(var(--drift, 0px), 105vh, 0) rotate(720deg); opacity: 0.9; }
+}
+.confetti-piece {
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  animation: confetti-fall var(--dur, 3s) linear forwards;
+  pointer-events: none;
 }
 
-.hairline {
-  height: 1px;
-  background: var(--line);
-}
-
-/* Animações sutis */
-@keyframes rise {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.animate-rise {
-  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.delay-1 { animation-delay: 0.08s; }
-.delay-2 { animation-delay: 0.16s; }
-.delay-3 { animation-delay: 0.24s; }
-
+/* --- Respeita movimento reduzido --- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .btn-3d:active, .btn-lime:active { transform: none; }
 }
