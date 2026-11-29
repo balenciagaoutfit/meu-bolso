@@ -8,25 +8,17 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       customer?: CustomerInput;
       callback?: string;
-      affiliateShortId?: string;
     };
 
     const idempotencyKey = uuid();
-    const affiliate = body.affiliateShortId?.trim();
 
-    const payload: Record<string, any> = {
+    const payload = {
       paymentMethod: "pix",
       customer: buildCustomer(body.customer || {}),
       items: [{ offerId: getOfferId() }],
-      metadata: {
-        ...(body.callback ? { callback_token: body.callback } : {}),
-        ...(affiliate ? { sck: affiliate } : {}),
-      },
+      metadata: body.callback ? { sck: body.callback } : undefined,
       pixExpiresIn: 3600,
     };
-
-    // Código de afiliado da URL (comissões das influenciadoras)
-    if (affiliate) payload.affiliateShortId = affiliate;
 
     const result = await caktoFetch<any>("/public_api/payments/", {
       method: "POST",

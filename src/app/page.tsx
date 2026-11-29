@@ -166,20 +166,10 @@ export default function Home() {
   const [installmentOptions, setInstallmentOptions] = useState<Installment[]>([
     { installments: 1, interestPercentage: 0 },
   ]);
-  const [affiliateRef, setAffiliateRef] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const saved = localStorage.getItem("meu_bolso_password");
-
-    // Afiliado/referência vem na URL e acompanha até o pagamento.
-    const ref =
-      params.get("sck") ||
-      params.get("ref") ||
-      params.get("affiliate") ||
-      params.get("utm_source") ||
-      "";
-    if (ref) setAffiliateRef(ref);
 
     if (saved && params.get("login") !== "1") {
       setSavedPassword(saved);
@@ -268,7 +258,7 @@ export default function Home() {
       const res = await fetch("/api/cakto/payment/pix", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customer: customerInfo, callback, affiliateShortId: affiliateRef }),
+        body: JSON.stringify({ customer: customerInfo, callback }),
       });
       const data = await res.json();
       if (!res.ok || !data.orderId) throw new Error(data.error || "Falha ao gerar Pix");
@@ -318,7 +308,6 @@ export default function Home() {
           installments,
           customer: customerInfo,
           callback,
-          affiliateShortId: affiliateRef,
         }),
       });
       const data = await res.json();
@@ -527,8 +516,8 @@ function Brand({ onClick }: { onClick?: () => void }) {
 
 function DashboardMockup() {
   return (
-    <div className="soft-card p-5 sm:p-7 relative overflow-hidden">
-      <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-mint/50 blur-2xl" />
+    <div className="soft-card p-5 sm:p-7 relative pb-24 sm:pb-24">
+      <div className="absolute inset-0 rounded-[24px] bg-gradient-to-br from-mint/40 to-transparent pointer-events-none" />
       <div className="relative flex items-center justify-between mb-6">
         <div>
           <p className="text-sm text-muted">Saldo disponível</p>
@@ -563,8 +552,8 @@ function DashboardMockup() {
           <div className="h-full w-[68%] rounded-full bg-brand" />
         </div>
       </div>
-      <div className="absolute -bottom-5 -left-5 opacity-95">
-        <Mascot mood="happy" size={104} />
+      <div className="absolute bottom-4 left-4 opacity-95">
+        <Mascot mood="happy" size={92} />
       </div>
     </div>
   );
@@ -639,7 +628,6 @@ function LandingPage({ onStartQuiz, onLogin }: { onStartQuiz: () => void; onLogi
               </div>
             ))}
           </div>
-          <p className="text-center text-sm text-muted mt-6">Depoimentos ilustrativos.</p>
         </section>
 
         {/* FAQ */}
@@ -883,12 +871,8 @@ function CheckoutView({
   }, [sdkReady]);
 
   const validateCustomer = () => {
-    if (!customerInfo.name.trim() || !customerInfo.email.trim()) {
-      setFormError("Informe seu nome e e-mail para liberar o acesso.");
-      return false;
-    }
-    if (!/^\S+@\S+\.\S+$/.test(customerInfo.email.trim())) {
-      setFormError("Digite um e-mail válido.");
+    if (!customerInfo.name.trim()) {
+      setFormError("Informe seu nome para liberar o acesso.");
       return false;
     }
     setFormError(null);
@@ -995,14 +979,14 @@ function CheckoutView({
             <div className="soft-card p-6 sm:p-8">
               {/* Dados obrigatórios */}
               <h2 className="display text-2xl mb-1">Seus dados</h2>
-              <p className="text-muted text-sm mb-5">Precisamos deles para liberar seu acesso.</p>
+              <p className="text-muted text-sm mb-5">Seu nome é usado no pagamento. O resto é opcional.</p>
               <div className="grid sm:grid-cols-2 gap-4">
                 <label className="block">
                   <span className="block text-sm font-bold mb-2">Nome completo *</span>
                   <input value={customerInfo.name} onChange={(e) => onCustomerChange({ ...customerInfo, name: e.target.value })} placeholder="Seu nome" className="input-soft w-full px-4 py-3.5" />
                 </label>
                 <label className="block">
-                  <span className="block text-sm font-bold mb-2">E-mail *</span>
+                  <span className="block text-sm font-bold mb-2">E-mail <span className="font-normal text-muted">(opcional)</span></span>
                   <input type="email" value={customerInfo.email} onChange={(e) => onCustomerChange({ ...customerInfo, email: e.target.value })} placeholder="voce@email.com" className="input-soft w-full px-4 py-3.5" />
                 </label>
                 <label className="block">
